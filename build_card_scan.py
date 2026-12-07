@@ -1,0 +1,615 @@
+"""Builds the n8n "Card scan" workflow JSON.
+
+Phone page: front/back photos + where met + tags + keep-card -> Claude reads the card ->
+Twenty duplicate check -> pre-filled review page -> create/update Company + Person,
+"Met at" note, optional card photo attachments; light/dark theme (card_scan_theme.py) -> link to the record.
+
+Settings come from config.json next to this file (copy config.example.json to start);
+without it the example values are used. Output: card-scan.workflow.json next to this file
+(holds no keys; credentials are referenced by n8n id/name only; the keys live in n8n's
+credential store).
+Run:  python build_card_scan.py
+"""
+import json
+import pathlib
+import sys
+import uuid
+
+HERE = pathlib.Path(__file__).parent
+sys.path.insert(0, str(HERE))
+from card_scan_theme import css as theme_css  # noqa: E402
+
+_cfg_file = HERE / "config.json"
+if not _cfg_file.exists():
+    _cfg_file = HERE / "config.example.json"
+    print("config.json not found: building with config.example.json")
+CFG = json.loads(_cfg_file.read_text(encoding="utf-8"))
+TWENTY = CFG["twentyApiUrl"].rstrip("/")     # how n8n reaches Twenty's API (e.g. internal Docker DNS)
+TWENTY_UI = CFG["twentyUiUrl"].rstrip("/")   # where your browser opens Twenty
+FORM_URL = CFG["formUrl"]                    # public URL of this form (path must end /form/card-scan)
+CRED_TWENTY = {"httpHeaderAuth": CFG["credentials"]["twenty"]}
+CRED_ANTHROPIC = {"httpHeaderAuth": CFG["credentials"]["anthropic"]}
+ATTACHMENT_FILE_FIELD_ID = CFG["attachmentFileFieldId"]  # attachment.file (FILES) field metadata id
+MODEL = CFG.get("model", "claude-opus-5-5")
+# Optional custom Person fields in your Twenty; null = not used (website/address then go in the note).
+PF = {k: CFG.get("personFields", {}).get(k) for k in ("tags", "website", "address", "source", "addedBy")}
+TAG_FIELD = PF["tags"]["field"] if PF["tags"] else None
+
+nodes, connections = [], {}
+_x = [0]
+
+
+def node(name, ntype, version, params, **extra):
+    _x[0] += 220
+    n = {"id": str(uuid.uuid5(uuid.NAMESPACE_URL, "card-scan/" + name)), "name": name,
+         "type": ntype, "typeVersion": version, "position": [_x[0], 300], "parameters": params}
+    n.update(extra)
+    nodes.append(n)
+    return name
+
+
+def link(src, dst, out=0):
+    outs = connections.setdefault(src, {"main": []})["main"]
+    while len(outs) <= out:
+        outs.append([])
+    outs[out].append({"node": dst, "type": "main", "index": 0})
+
+
+def code(name, js):
+    return node(name, "n8n-nodes-base.code", 2, {"jsCode": js.strip()})
+
+
+def if_true(name, expr):
+    return node(name, "n8n-nodes-base.if", 2.2, {
+        "conditions": {
+            "options": {"caseSensitive": True, "leftValue": "", "typeValidation": "loose", "version": 2},
+            "conditions": [{"id": str(uuid.uuid5(uuid.NAMESPACE_URL, name)), "leftValue": expr,
+                            "rightValue": "", "operator": {"type": "boolean", "operation": "true",
+                                                           "singleValue": True}}],
+            "combinator": "and"},
+        "looseTypeValidation": True, "options": {}})
+
+
+def twenty(name, method, url, body_expr=None, query=None):
+    p = {"method": method, "url": url, "authentication": "genericCredentialType",
+         "genericAuthType": "httpHeaderAuth", "options": {"timeout": 30000}}
+    if query:
+        p["sendQuery"] = True
+        p["queryParameters"] = {"parameters": [{"name": k, "value": v} for k, v in query]}
+    if body_expr:
+        p.update({"sendBody": True, "specifyBody": "json", "jsonBody": body_expr})
+    return node(name, "n8n-nodes-base.httpRequest", 4.2, p, credentials=CRED_TWENTY)
+
+
+# ---------------------------------------------------------------- 1. first page
+SCAN_FIELDS = [
+        # Light / Dark switch: plain links (n8n strips scripts); ?theme= fills the hidden field below.
+        {"fieldType": "html", "elementName": "themeSwitch",
+         "html": '<div><a href="?theme=light">Light</a><a href="?theme=dark">Dark</a></div>'},
+        {"fieldLabel": "Front", "fieldName": "front", "fieldType": "file",
+         "multipleFiles": False, "acceptFileTypes": "image/*, .pdf"},
+        {"fieldLabel": "Back (optional)", "fieldName": "back", "fieldType": "file",
+         "multipleFiles": False, "acceptFileTypes": "image/*, .pdf"},
+        {"fieldLabel": "Where did you meet?", "fieldName": "metAt", "fieldType": "text",
+         "placeholder": "e.g. Tech meetup, 4 Dec"},
+    ] + ([
+        {"fieldLabel": PF["tags"]["label"], "fieldName": TAG_FIELD, "fieldType": "checkbox",
+         "fieldOptions": {"values": [{"option": o["label"]} for o in PF["tags"]["options"]]}},
+    ] if PF["tags"] else []) + [
+        {"fieldLabel": "Keep the card photos in Twenty?", "fieldName": "keepCard", "fieldType": "radio",
+         "fieldOptions": {"values": [{"option": "No"}, {"option": "Yes"}]}, "defaultValue": "No",
+         "requiredField": True},
+        {"fieldLabel": "theme", "fieldName": "theme", "fieldType": "hiddenField", "fieldValue": "auto"},
+]
+# n8n names inputs field-<index>; CSS reads the hidden theme input by that name.
+THEME_FIELD = f"field-{[f.get('fieldName') for f in SCAN_FIELDS].index('theme')}"
+node("Card scan form", "n8n-nodes-base.formTrigger", 2.6, {
+    "authentication": "none",
+    "formTitle": "Scan a card",
+    "formDescription": "Snap it and we'll read it for you. No card? Skip the photos and type the details next.",
+    "formFields": {"values": SCAN_FIELDS},
+    "responseMode": "onReceived",
+    "options": {"appendAttribution": False, "buttonLabel": "Add by hand", "path": "card-scan",
+                "customCss": theme_css("scan", "auto", THEME_FIELD)},
+}, webhookId=str(uuid.uuid5(uuid.NAMESPACE_URL, "card-scan/trigger")))
+
+# accept lists .pdf only so Android Chrome shows its Camera menu instead of the photo-only picker;
+# anything that isn't an image is ignored here and flagged on the Check page.
+if_true("Photo attached?", "={{ Object.values($binary ?? {}).some(b => String(b.mimeType || '').startsWith('image/')) }}")
+
+# ---------------------------------------------------------------- 2. read the card
+code("Split photos", r"""
+// One item per photo (front, back), each as binary 'data', front first.
+const item = $input.first();
+const out = Object.keys(item.binary ?? {})
+  .filter(k => String(item.binary[k].mimeType || '').startsWith('image/'))
+  .map(k => ({
+  json: { side: /back/i.test(k) ? 'back' : 'front' }, binary: { data: item.binary[k] } }));
+out.sort((a, b) => (a.json.side === 'front' ? 0 : 1) - (b.json.side === 'front' ? 0 : 1));
+return out;
+""")
+node("Shrink photo", "n8n-nodes-base.editImage", 1, {
+    "operation": "resize",
+    "dataPropertyName": "data",
+    "width": 2000, "height": 2000, "resizeOption": "onlyIfLarger",
+    "options": {"format": "jpeg", "quality": 85},
+})
+
+CARD_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["isBusinessCard", "firstName", "lastName", "jobTitle", "company", "emails", "phones",
+                 "website", "linkedin", "street", "city", "state", "postcode", "country", "other"],
+    "properties": {
+        "isBusinessCard": {"type": "boolean"},
+        "firstName": {"type": "string"}, "lastName": {"type": "string"},
+        "jobTitle": {"type": "string"}, "company": {"type": "string"},
+        "emails": {"type": "array", "items": {"type": "string"}},
+        "phones": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["callingCode", "number", "countryCode", "kind"],
+            "properties": {"callingCode": {"type": "string"}, "number": {"type": "string"},
+                           "countryCode": {"type": "string"},
+                           "kind": {"type": "string", "enum": ["mobile", "office", "fax", "other"]}}}},
+        "website": {"type": "string"}, "linkedin": {"type": "string"},
+        "street": {"type": "string"}, "city": {"type": "string"}, "state": {"type": "string"},
+        "postcode": {"type": "string"}, "country": {"type": "string"},
+        "other": {"type": "string"},
+    },
+}
+PROMPT = (
+    "These are photos of one business card: the front, and the back if it was provided (each is "
+    "labelled, and may be rotated or at an angle). Combine what is printed on both sides, and "
+    "copy exactly what is printed into the fields. Use an empty string or empty list "
+    "for anything that is not on the card - never guess, look up or invent details. "
+    "firstName = first given name, lastName = surname; put middle names or nicknames in 'other'. "
+    "Phones: 'number' = digits only, without the country code; 'callingCode' like '+1'; "
+    "'countryCode' = ISO 3166 alpha-2 like 'US'. A 10-digit number with no country shown is +1 / US. "
+    "'website' as printed. 'country' as a full English name; if the address is clearly in the "
+    "United States, use 'United States'. 'other' = anything else worth keeping (tagline, middle "
+    "name, social handles), one short line. Set isBusinessCard to false if the photo is not a "
+    "business card or is too blurry to read."
+)
+code("Build Claude request", r"""
+// Turns the (shrunk) front/back photos into ONE Claude Messages API request body.
+const items = $input.all();
+const content = [], photos = [], binary = {};
+for (let i = 0; i < items.length; i++) {
+  const side = items[i].json.side;
+  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');
+  const mime = (items[i].binary.data.mimeType || 'image/jpeg').toLowerCase();
+  content.push({ type: 'text', text: side === 'back' ? 'Back of the card:' : 'Front of the card:' });
+  content.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });
+  photos.push({ side, bytes: buf.length, mime });
+  binary[side] = items[i].binary.data;
+}
+content.push({ type: 'text', text: PROMPT });
+const body = {
+  model: MODEL,
+  'max_tokens': 8000,
+  output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+  fallbacks: 'default',
+  messages: [{ role: 'user', content }],
+};
+return [{ json: { body, photos }, binary }];
+""".replace("SCHEMA", json.dumps(CARD_SCHEMA)).replace("PROMPT", json.dumps(PROMPT)).replace("MODEL", json.dumps(MODEL)))
+
+node("Claude reads card", "n8n-nodes-base.httpRequest", 4.2, {
+    "method": "POST", "url": "https://api.anthropic.com/v1/messages",
+    "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+    "sendHeaders": True, "headerParameters": {"parameters": [
+        {"name": "anthropic-version", "value": "2026-10-21"},
+        {"name": "anthropic-beta", "value": "server-side-fallback-2026-07-01"}]},
+    "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {"timeout": 120000, "response": {"response": {"neverError": True}}},
+}, credentials=CRED_ANTHROPIC, onError="continueRegularOutput")
+
+# ---------------------------------------------------------------- 3. tidy + duplicate check
+code("Tidy details", r"""
+// Normalise what Claude read (or nothing, if no photo) and build Twenty look-up filters.
+let x = {}, readStatus = 'nophoto';
+if ($('Claude reads card').isExecuted) {
+  const r = $('Claude reads card').first().json;
+  const t = (r.content || []).find(b => b.type === 'text');
+  if (r.stop_reason === 'end_turn' && t) {
+    try { x = JSON.parse(t.text); readStatus = x.isBusinessCard === false ? 'unreadable' : 'ok'; }
+    catch (e) { readStatus = 'error'; }
+  } else { readStatus = 'error'; }
+}
+// A file was attached but none of it was a photo (e.g. a PDF picked by mistake).
+if (readStatus === 'nophoto' && Object.keys($('Card scan form').first().binary ?? {}).length) readStatus = 'notphoto';
+const s = v => (typeof v === 'string' ? v.trim() : '');
+const emails = (x.emails || []).map(e => s(e).toLowerCase()).filter(e => /.+@.+\..+/.test(e));
+const phones = (x.phones || []).filter(p => p && p.kind !== 'fax' && s(p.number))
+  .map(p => `${s(p.callingCode) || '+1'} ${s(p.number).replace(/\D/g, '')}`);
+const site = s(x.website).replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+const FREE = ['gmail.com','googlemail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com',
+  'me.com','aol.com','proton.me','protonmail.com','msn.com','comcast.net','verizon.net'];
+let domain = site.split('/')[0].toLowerCase();
+if (!domain && emails[0]) { const d = emails[0].split('@')[1]; if (!FREE.includes(d)) domain = d; }
+const d = {
+  firstName: s(x.firstName), lastName: s(x.lastName), jobTitle: s(x.jobTitle), company: s(x.company),
+  email: emails[0] || '', email2: emails[1] || '', phone: phones[0] || '', phone2: phones[1] || '',
+  website: site, linkedin: s(x.linkedin), street: s(x.street), city: s(x.city), state: s(x.state),
+  postcode: s(x.postcode), country: s(x.country), other: s(x.other),
+};
+const q = v => '"' + v.replace(/["\\]/g, '') + '"';
+// Nothing to look up: filters that can never match (Twenty rejects a nil-UUID id filter).
+const either = (parts, none) => parts.length === 0 ? none : parts.length === 1 ? parts[0] : `or(${parts.join(',')})`;
+const p = [];
+if (d.email) p.push(`emails.primaryEmail[ilike]:${q(d.email)}`);
+if (d.firstName && d.lastName) p.push(`and(name.firstName[ilike]:${q(d.firstName)},name.lastName[ilike]:${q(d.lastName)})`);
+const c = [];
+if (domain) c.push(`domainName.primaryLinkUrl[ilike]:${q('%' + domain + '%')}`);
+if (d.company) c.push(`name[ilike]:${q(d.company)}`);
+const sides = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.map(p => p.side) : [];
+return [{ json: { d, domain, readStatus, sides, peopleFilter: either(p, 'emails.primaryEmail[eq]:"no-match@invalid"'), companyFilter: either(c, 'name[eq]:"__no_match__"') } }];
+""")
+
+twenty("Find people", "GET", f"{TWENTY}/rest/people",
+       query=[("filter", "={{ $('Tidy details').first().json.peopleFilter }}"), ("limit", "5")])
+twenty("Find companies", "GET", f"{TWENTY}/rest/companies",
+       query=[("filter", "={{ $('Tidy details').first().json.companyFilter }}"), ("limit", "5")])
+
+# ---------------------------------------------------------------- 4. review page
+code("Prepare review", r"""
+const t = $('Tidy details').first().json, d = t.d;
+const people = ($('Find people').first().json.data || {}).people || [];
+const companies = ($('Find companies').first().json.data || {}).companies || [];
+const form = $('Card scan form').first().json;
+const theme = ['light', 'dark'].includes(form.theme) ? form.theme : 'auto';
+const themeQ = theme === 'auto' ? '' : `?theme=${theme}`;
+const CSS = CSSJSON;
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const both = t.sides.includes('front') && t.sides.includes('back');
+const titles = { ok: both ? 'Read from front and back' : 'Claude read the card', nophoto: 'No photo',
+  notphoto: "That file wasn't a photo", unreadable: "Couldn't read the photo", error: 'Reading the card failed' };
+const msgs = {
+  ok: "Check each box and fix anything that's wrong. Empty boxes weren't on the card.",
+  nophoto: 'Type the details below.',
+  notphoto: 'Type the details below, or go back and take a photo of the card.',
+  unreadable: 'It was blurry or not a card. Type the details below, or go back and retake it.',
+  error: 'Type the details below, or go back and try again.',
+};
+const fields = [{ fieldType: 'html', elementName: 'status', html: `<div><h4>${esc(titles[t.readStatus])}</h4><p>${esc(msgs[t.readStatus])}</p></div>` }];
+const personLabel = p => {
+  const n = `${p.name?.firstName ?? ''} ${p.name?.lastName ?? ''}`.trim() || '(no name)';
+  return `Update ${n} (${p.emails?.primaryEmail || 'no email'})`;
+};
+if (people.length || companies.length) {
+  let h = '<div><h5>Already in Twenty</h5>';
+  if (people.length) h += `<p>${people.map(p => esc(personLabel(p).replace(/^Update /, ''))).join('; ')}. Choose below: update that record (fills empty boxes only) or create a new person.</p>`;
+  if (companies.length) h += `<p>Company: ${companies.map(c => esc(c.name)).join('; ')}. Keep the Company box spelled the same to link to it.</p>`;
+  fields.push({ fieldType: 'html', elementName: 'match', html: h + '</div>' });
+}
+const personOptions = people.map(personLabel).concat(['Create a new person']);
+if (people.length) fields.push({ fieldLabel: 'Save as', fieldName: 'saveAs', fieldType: 'radio', requiredField: true,
+  fieldOptions: { values: personOptions.map(o => ({ option: o })) }, defaultValue: personOptions[0] });
+const note = [form.metAt ? `Met at: ${form.metAt}` : '', d.other].filter(Boolean).join('\n');
+const f = (label, name, value, type = 'text', placeholder = '') => {
+  if (!value && t.readStatus === 'ok') placeholder = 'Not on the card';
+  return { fieldLabel: label, fieldName: name, fieldType: type, defaultValue: value ?? '', ...(placeholder ? { placeholder } : {}) };
+};
+const h3 = (name, text) => ({ fieldType: 'html', elementName: name, html: `<h3>${text}</h3>` });
+fields.push(
+  h3('gName', 'Name'), f('First name', 'firstName', d.firstName), f('Last name', 'lastName', d.lastName),
+  h3('gWork', 'Work'), f('Job title', 'jobTitle', d.jobTitle),
+  f('Company', 'company', companies.length && d.company && companies[0].name.toLowerCase() === d.company.toLowerCase() ? companies[0].name : d.company),
+  h3('gContact', 'Contact'), f('Email', 'email', d.email, 'text', 'name@example.com'), f('Second email', 'email2', d.email2),
+  f('Phone', 'phone', d.phone, 'text', '+1 212 555 0100'), f('Second phone', 'phone2', d.phone2, 'text', '+1 917 555 0100'),
+  h3('gOnline', 'Online'), f('Website', 'website', d.website), f('LinkedIn', 'linkedin', d.linkedin),
+  h3('gAddress', 'Address'), f('Street', 'street', d.street), f('City', 'city', d.city), f('State / region', 'state', d.state),
+  f('Postcode', 'postcode', d.postcode), f('Country', 'country', d.country),
+  h3('gNote', 'Note'), f('Anything else', 'note', note, 'textarea'),
+  // Only a real submit carries action=Save; a page left open times out to "Nothing saved".
+  { fieldLabel: 'action', fieldName: 'action', fieldType: 'hiddenField', fieldValue: 'Save' },
+  { fieldType: 'html', elementName: 'cancel', html: `<p><a href="FORM_URL${themeQ}">Cancel, save nothing</a></p>` },
+);
+const pair = ['firstName', 'lastName'].map(n => fields.findIndex(x => x.fieldName === n));
+const reviewCss = CSS.review[theme] + `.inputs-wrapper>div:has(#field-${pair[0]}),.inputs-wrapper>div:has(#field-${pair[1]}){grid-column:auto}`;
+return [{ json: { reviewFields: fields, people, companies, personOptions, theme, themeQ,
+                  css: { review: reviewCss, saved: CSS.saved[theme] } } }];
+""".replace("CSSJSON", json.dumps({p: {m: theme_css(p, m) for m in ("auto", "light", "dark")} for p in ("review", "saved")}))
+   .replace("FORM_URL", FORM_URL))
+
+node("Review page", "n8n-nodes-base.form", 2.5, {
+    "operation": "page", "defineForm": "json",
+    "jsonOutput": "={{ JSON.stringify($json.reviewFields) }}",
+    "options": {"formTitle": "Check the details", "formDescription": "Fix anything that's wrong, then save.",
+                "buttonLabel": "Save to Twenty", "customCss": "={{ $json.css.review }}"},
+    # An abandoned review page (phone closed, or Cancel) ends as "Nothing saved" after a day.
+    "limitWaitTime": True, "limitType": "afterTimeInterval", "resumeAmount": 24, "resumeUnit": "hours",
+}, webhookId=str(uuid.uuid5(uuid.NAMESPACE_URL, "card-scan/review")))
+
+if_true("Save?", "={{ [].concat($json.action ?? []).includes('Save') }}")
+node("Nothing saved", "n8n-nodes-base.form", 2.5, {
+    "operation": "completion", "respondWith": "showText",
+    "limitWaitTime": True, "limitType": "afterTimeInterval", "resumeAmount": 10, "resumeUnit": "minutes",
+    "responseText": ('=<style>{{ $("Prepare review").first().json.css.saved }}</style><main class="cs"><div class="cs-steps"></div><div class="cs-head"><h1>Nothing saved</h1>'
+                     '<p class="cs-sub">Nothing was written to Twenty.</p></div>'
+                     f'<a class="cs-btn" href="{FORM_URL}{{{{ $(\'Prepare review\').first().json.themeQ }}}}">Scan a card</a></main>'),
+}, webhookId=str(uuid.uuid5(uuid.NAMESPACE_URL, "card-scan/cancel")))
+
+# ---------------------------------------------------------------- 5. plan the writes
+code("Plan the save", r"""
+const r = $('Review page').first().json;
+const prep = $('Prepare review').first().json;
+const form = $('Card scan form').first().json;
+const s = v => (typeof v === 'string' ? v.trim() : '');
+const PF = PFJSON;  // optional custom Person fields (null = not used)
+const TAG = PF.tags ? Object.fromEntries(PF.tags.options.map(o => [o.label, o.value])) : {};
+const chosen = PF.tags ? [].concat(form[PF.tags.field] || []).map(v => TAG[v]).filter(Boolean) : [];
+const phone = v => {
+  v = s(v); if (!v) return null;
+  const m = v.match(/^\+(\d{1,3})[\s-]*(.*)$/);
+  const calling = m ? '+' + m[1] : '+1';
+  const number = (m ? m[2] : v).replace(/\D/g, '').replace(calling === '+1' ? /^1(?=\d{10}$)/ : /^$/, '');
+  const cc = { '+1': 'US', '+44': 'GB', '+33': 'FR', '+49': 'DE', '+61': 'AU', '+353': 'IE', '+91': 'IN' }[calling] || '';
+  return number ? { number, callingCode: calling, countryCode: cc } : null;
+};
+const url = v => { v = s(v); return v ? v.replace(/^(?!https?:\/\/)/i, 'https://') : ''; };
+const bare = v => s(v).replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase();
+const emails = [s(r.email).toLowerCase(), s(r.email2).toLowerCase()].filter(Boolean);
+const phones = [phone(r.phone), phone(r.phone2)].filter(Boolean);
+const addr = { addressStreet1: s(r.street), addressCity: s(r.city), addressState: s(r.state),
+               addressPostcode: s(r.postcode), addressCountry: s(r.country) };
+
+// Which person?
+const idx = prep.personOptions.indexOf([].concat(r.saveAs ?? [])[0]);
+const existing = idx >= 0 && idx < prep.people.length ? prep.people[idx] : null;
+
+// Which company? Exact (case-insensitive) name match to a found company, else create one.
+const cname = s(r.company);
+const match = prep.companies.find(c => (c.name || '').toLowerCase() === cname.toLowerCase());
+const needCompany = !!cname && (!existing || !existing.companyId);
+const createCompany = needCompany && !match;
+const companyId = needCompany && match ? match.id : null;
+const domain = bare(r.website) || (emails[0] && !/@(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|aol|msn)\./.test(emails[0]) ? emails[0].split('@')[1] : '');
+const companyBody = { name: cname, ...(domain ? { domainName: { primaryLinkUrl: domain } } : {}) };
+
+let personBody, mode, personId = null;
+if (!existing) {
+  mode = 'create';
+  personBody = {
+    name: { firstName: s(r.firstName), lastName: s(r.lastName) },
+    jobTitle: s(r.jobTitle),
+    emails: { primaryEmail: emails[0] || '', additionalEmails: emails.slice(1) },
+    phones: phones.length ? { primaryPhoneNumber: phones[0].number, primaryPhoneCallingCode: phones[0].callingCode,
+      primaryPhoneCountryCode: phones[0].countryCode, additionalPhones: phones.slice(1) } : undefined,
+    ...(PF.website && r.website ? { [PF.website]: { primaryLinkUrl: bare(r.website) } } : {}),
+    linkedinLink: r.linkedin ? { primaryLinkUrl: url(r.linkedin) } : undefined,
+    ...(PF.address && Object.values(addr).some(Boolean) ? { [PF.address]: addr } : {}),
+    ...(PF.tags ? { [PF.tags.field]: chosen } : {}),
+    ...(PF.source ? { [PF.source.field]: PF.source.value } : {}),
+    ...(PF.addedBy ? { [PF.addedBy.field]: PF.addedBy.value } : {}),
+  };
+} else {
+  // Fill empty fields only; never overwrite. New emails/phones are added as extras.
+  mode = 'update'; personId = existing.id;
+  const e = existing; personBody = {};
+  const nm = e.name || {};
+  if (!s(nm.firstName) && s(r.firstName) || !s(nm.lastName) && s(r.lastName))
+    personBody.name = { firstName: s(nm.firstName) || s(r.firstName), lastName: s(nm.lastName) || s(r.lastName) };
+  if (!s(e.jobTitle) && s(r.jobTitle)) personBody.jobTitle = s(r.jobTitle);
+  const have = [s(e.emails?.primaryEmail).toLowerCase(), ...(e.emails?.additionalEmails || []).map(x => s(x).toLowerCase())].filter(Boolean);
+  const newE = emails.filter(x => !have.includes(x));
+  if (newE.length) personBody.emails = have.length
+    ? { primaryEmail: e.emails.primaryEmail, additionalEmails: [...(e.emails.additionalEmails || []), ...newE] }
+    : { primaryEmail: newE[0], additionalEmails: newE.slice(1) };
+  const digits = [s(e.phones?.primaryPhoneNumber), ...(e.phones?.additionalPhones || []).map(p => s(p.number))].map(x => x.replace(/\D/g, '')).filter(Boolean);
+  const newP = phones.filter(p => !digits.includes(p.number));
+  if (newP.length) personBody.phones = digits.length
+    ? { ...e.phones, additionalPhones: [...(e.phones.additionalPhones || []), ...newP] }
+    : { primaryPhoneNumber: newP[0].number, primaryPhoneCallingCode: newP[0].callingCode,
+        primaryPhoneCountryCode: newP[0].countryCode, additionalPhones: newP.slice(1) };
+  if (PF.website && !s(e[PF.website]?.primaryLinkUrl) && s(r.website)) personBody[PF.website] = { primaryLinkUrl: bare(r.website) };
+  if (!s(e.linkedinLink?.primaryLinkUrl) && s(r.linkedin)) personBody.linkedinLink = { primaryLinkUrl: url(r.linkedin) };
+  const a = (PF.address && e[PF.address]) || {};
+  if (PF.address && !s(a.addressStreet1) && !s(a.addressCity) && Object.values(addr).some(Boolean)) personBody[PF.address] = addr;
+  if (PF.tags) personBody[PF.tags.field] = [...new Set([...(e[PF.tags.field] || []), ...chosen])];
+  if (PF.source && !s(e[PF.source.field])) personBody[PF.source.field] = PF.source.value;
+}
+for (const k of Object.keys(personBody)) if (personBody[k] === undefined) delete personBody[k];
+
+const today = $now.toFormat('d LLL yyyy');
+const who = `${s(r.firstName)} ${s(r.lastName)}`.trim() || cname || 'contact';
+// With no website/address field configured, those details are kept in the note instead.
+const extra = [!PF.website && s(r.website) ? `Website: ${s(r.website)}` : '',
+  !PF.address && Object.values(addr).some(Boolean) ? `Address: ${Object.values(addr).filter(Boolean).join(', ')}` : ''];
+const lines = [s(r.note), ...extra, `Added from a business card on ${today}.`].filter(Boolean);
+return [{ json: {
+  mode, personId, personBody, createCompany, companyBody, companyId,
+  noteTitle: form.metAt ? `Met at ${s(form.metAt)}` : `Business card - ${today}`,
+  noteMarkdown: lines.join('\n\n'),
+  // Twenty's note editor reads BlockNote JSON; markdown alone opens as a blank note.
+  noteBlocknote: JSON.stringify(lines.flatMap(l => l.split('\n')).map(text => ({
+    id: ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16)),
+    type: 'paragraph', props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },
+    content: text ? [{ type: 'text', text, styles: {} }] : [], children: [] }))),
+  keepCard: [].concat(form.keepCard ?? []).includes('Yes') && $('Build Claude request').isExecuted,
+  who,
+} }];
+""".replace("PFJSON", json.dumps(PF)))
+
+if_true("New company?", "={{ $json.createCompany }}")
+twenty("Create company", "POST", f"{TWENTY}/rest/companies",
+       body_expr="={{ JSON.stringify($('Plan the save').first().json.companyBody) }}")
+code("Add company to person", r"""
+const plan = $('Plan the save').first().json;
+const created = $('Create company').isExecuted ? Object.values($('Create company').first().json.data)[0] : null;
+const companyId = created ? created.id : plan.companyId;
+const body = { ...plan.personBody, ...(companyId ? { companyId } : {}) };
+return [{ json: { ...plan, body, companyId, companyCreated: !!created } }];
+""")
+if_true("Existing person?", "={{ $json.mode === 'update' }}")
+twenty("Update person", "PATCH", f"={TWENTY}/rest/people/{{{{ $json.personId }}}}",
+       body_expr="={{ JSON.stringify($json.body) }}")
+twenty("Create person", "POST", f"{TWENTY}/rest/people", body_expr="={{ JSON.stringify($json.body) }}")
+code("Person saved", r"""
+const plan = $('Add company to person').first().json;
+const node = $('Update person').isExecuted ? 'Update person' : 'Create person';
+const rec = Object.values($(node).first().json.data)[0];
+return [{ json: { ...plan, personId: rec.id } }];
+""")
+if_true("Set primary contact?", "={{ $json.companyCreated }}")
+twenty("Set primary contact", "PATCH", f"={TWENTY}/rest/companies/{{{{ $json.companyId }}}}",
+       body_expr="={{ JSON.stringify({ primaryContactId: $json.personId }) }}")
+twenty("Create note", "POST", f"{TWENTY}/rest/notes", body_expr=(
+    "={{ JSON.stringify({ title: $('Person saved').first().json.noteTitle, "
+    "bodyV2: { markdown: $('Person saved').first().json.noteMarkdown, "
+    "blocknote: $('Person saved').first().json.noteBlocknote } }) }}"))
+twenty("Link note to person", "POST", f"{TWENTY}/rest/noteTargets", body_expr=(
+    "={{ JSON.stringify({ noteId: Object.values($json.data)[0].id, "
+    "targetPersonId: $('Person saved').first().json.personId }) }}"))
+if_true("Keep card photo?", "={{ $('Person saved').first().json.keepCard }}")
+
+# ---------------------------------------------------------------- 6. optional card photos (front, back)
+code("Ready card file", r"""
+// One item per kept photo; later steps pair items by index ($itemIndex).
+const b = $('Build Claude request').first();
+const p = $('Person saved').first().json;
+return b.json.photos.map(ph => ({
+  json: { size: ph.bytes, side: ph.side, mime: ph.mime, personId: p.personId,
+          filename: `business-card-${ph.side}-${p.personId.slice(0, 8)}.${ph.mime === 'image/png' ? 'png' : 'jpg'}` },
+  binary: { card: b.binary[ph.side] } }));
+""")
+twenty("Start upload", "POST", f"{TWENTY}/metadata", body_expr=(
+    "={{ JSON.stringify({ query: 'mutation($filename: String!, $size: Float!, $fileFolder: FileFolder!, "
+    "$fieldMetadataId: String) { createFileUpload(filename: $filename, size: $size, fileFolder: $fileFolder, "
+    "fieldMetadataId: $fieldMetadataId) { fileId uploadUrl contentType } }', variables: { filename: $json.filename, "
+    f"size: $json.size, fileFolder: 'FilesField', fieldMetadataId: '{ATTACHMENT_FILE_FIELD_ID}' }} }}) }}}}"))
+code("Upload target", r"""
+// Twenty hands back its public URL; n8n reaches the same path on its internal API URL.
+const cards = $('Ready card file').all();
+return $input.all().map((it, i) => {
+  const t = it.json.data.createFileUpload;
+  const path = String(t.uploadUrl).replace(/^https?:\/\/[^/]+/i, '');
+  return { json: { ...cards[i].json, fileId: t.fileId, contentType: t.contentType, putUrl: 'TWENTY' + path },
+           binary: cards[i].binary };
+});
+""".replace("TWENTY", TWENTY))
+node("Send photo", "n8n-nodes-base.httpRequest", 4.2, {
+    "method": "PUT", "url": "={{ $json.putUrl }}",
+    "sendHeaders": True, "headerParameters": {"parameters": [{"name": "Content-Type", "value": "={{ $json.contentType }}"}]},
+    "sendBody": True, "contentType": "binaryData", "inputDataFieldName": "card",
+    "options": {"timeout": 60000},
+})
+twenty("Finish upload", "POST", f"{TWENTY}/metadata", body_expr=(
+    "={{ JSON.stringify({ query: 'mutation($fileId: String!) { completeFileUpload(fileId: $fileId) { id } }', "
+    "variables: { fileId: $('Upload target').all()[$itemIndex].json.fileId } }) }}"))
+twenty("Attach to person", "POST", f"{TWENTY}/rest/attachments", body_expr=(
+    "={{ JSON.stringify({ name: $('Upload target').all()[$itemIndex].json.filename, "
+    "file: [{ fileId: $('Upload target').all()[$itemIndex].json.fileId, "
+    "label: 'Business card (' + $('Upload target').all()[$itemIndex].json.side + ')' }], "
+    "targetPersonId: $('Upload target').all()[$itemIndex].json.personId }) }}"))
+
+# ---------------------------------------------------------------- 7. done page
+ICON = {
+    "person": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+    "company": '<path d="M4 21V5l8-2v18M12 9h8v12M7 9h2M7 13h2M15 13h2M15 17h2"/>',
+    "note": '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+    "photo": '<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/>',
+    "nophoto": '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 6l18 13"/>',
+}
+code("Saved summary", r"""
+// Builds the custom Saved page: who was saved and exactly what happened.
+const p = $('Person saved').first().json;
+const plan = $('Plan the save').first().json;
+const r = $('Review page').first().json;
+const prep = $('Prepare review').first().json;
+const form = $('Card scan form').first().json;
+const ICON = ICONJSON;
+const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const icon = (k, muted) => `<svg viewBox="0 0 24 24" fill="none" stroke="${muted ? 'var(--cs-hint)' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+const s = v => (typeof v === 'string' ? v.trim() : '');
+const did = [];
+const PF = PFJSON;
+const LABEL = { name: 'name', jobTitle: 'job title', emails: 'email', phones: 'phone', linkedinLink: 'LinkedIn',
+                ...(PF.website ? { [PF.website]: 'website' } : {}), ...(PF.address ? { [PF.address]: 'address' } : {}) };
+if (plan.mode === 'create') did.push(['person', `Created ${esc(p.who)}`, 'New person in Twenty']);
+else {
+  const filled = Object.keys(plan.personBody).map(k => LABEL[k]).filter(Boolean);
+  did.push(['person', `Updated ${esc(p.who)}`, filled.length ? `Filled in: ${filled.join(', ')}` : (PF.tags ? `Nothing new to fill in; ${PF.tags.label} kept up to date` : 'Nothing new to fill in')]);
+}
+const cname = s(r.company);
+if (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, 'New company, with this person as main contact']);
+else if (plan.companyId) did.push(['company', `Linked to ${esc(cname)}`, 'Company already in Twenty']);
+did.push(['note', 'Note added', esc(plan.noteTitle)]);
+const photos = $('Attach to person').isExecuted ? $('Attach to person').all().length : 0;
+const taken = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.length : 0;
+if (photos) did.push(['photo', `${photos === 2 ? 'Front and back photos' : 'Card photo'} attached`, 'On the Files tab']);
+else if (taken) did.push(['nophoto', 'Card photos not kept', 'You chose No', true]);
+const initials = (s(r.firstName)[0] || '') + (s(r.lastName)[0] || '') || (cname[0] || '?');
+const meta = [s(r.jobTitle), cname].filter(Boolean).map(esc).join(' &middot; ');
+const pills = (PF.tags ? [].concat(form[PF.tags.field] || []) : []).map(v => `<span class="cs-pill">${esc(v)}</span>`).join('');
+const html = `<main class="cs"><div class="cs-steps"></div>
+<div class="cs-head"><div class="cs-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1>Saved to Twenty</h1><p class="cs-sub">Here's exactly what changed.</p></div>
+<div class="cs-card"><div class="cs-person"><div class="cs-avatar">${esc(initials.toUpperCase())}</div><div><div class="cs-name">${esc(p.who)}</div>${meta ? `<div class="cs-meta">${meta}</div>` : ''}${pills}</div></div></div>
+<div class="cs-card"><p class="cs-q">What happened</p><ul class="cs-did">${did.map(([k, a, b, m]) => `<li>${icon(k, m)}<div>${a}<small>${b}</small></div></li>`).join('')}</ul></div>
+<a class="cs-btn" href="TWENTY_UI/object/person/${p.personId}">Open in Twenty</a>
+<a class="cs-btn cs-quiet" href="FORM_URL${prep.themeQ}">Scan another card</a></main>`;
+// n8n ignores the CSS option on showText completion pages, so the style rides in the HTML.
+return [{ json: { html: `<style>${prep.css.saved}</style>` + html } }];
+""".replace("ICONJSON", json.dumps(ICON)).replace("PFJSON", json.dumps(PF)).replace("TWENTY_UI", TWENTY_UI).replace("FORM_URL", FORM_URL))
+node("Saved", "n8n-nodes-base.form", 2.5, {
+    "operation": "completion", "respondWith": "showText",
+    "limitWaitTime": True, "limitType": "afterTimeInterval", "resumeAmount": 10, "resumeUnit": "minutes",
+    "responseText": "={{ $json.html }}",
+}, webhookId=str(uuid.uuid5(uuid.NAMESPACE_URL, "card-scan/done")))
+
+# ---------------------------------------------------------------- wiring
+link("Card scan form", "Photo attached?")
+link("Photo attached?", "Split photos", 0)
+link("Split photos", "Shrink photo")
+link("Photo attached?", "Tidy details", 1)
+link("Shrink photo", "Build Claude request")
+link("Build Claude request", "Claude reads card")
+link("Claude reads card", "Tidy details")
+link("Tidy details", "Find people")
+link("Find people", "Find companies")
+link("Find companies", "Prepare review")
+link("Prepare review", "Review page")
+link("Review page", "Save?")
+link("Save?", "Plan the save", 0)
+link("Save?", "Nothing saved", 1)
+link("Plan the save", "New company?")
+link("New company?", "Create company", 0)
+link("New company?", "Add company to person", 1)
+link("Create company", "Add company to person")
+link("Add company to person", "Existing person?")
+link("Existing person?", "Update person", 0)
+link("Existing person?", "Create person", 1)
+link("Update person", "Person saved")
+link("Create person", "Person saved")
+link("Person saved", "Set primary contact?")
+link("Set primary contact?", "Set primary contact", 0)
+link("Set primary contact?", "Create note", 1)
+link("Set primary contact", "Create note")
+link("Create note", "Link note to person")
+link("Link note to person", "Keep card photo?")
+link("Keep card photo?", "Ready card file", 0)
+link("Keep card photo?", "Saved summary", 1)
+link("Ready card file", "Start upload")
+link("Start upload", "Upload target")
+link("Upload target", "Send photo")
+link("Send photo", "Finish upload")
+link("Finish upload", "Attach to person")
+link("Attach to person", "Saved summary")
+link("Saved summary", "Saved")
+
+workflow = {
+    "name": "Card scan \u2192 Twenty",
+    "nodes": nodes,
+    "connections": connections,
+    "settings": {
+        "executionOrder": "v1",
+        # Successful runs hold card photos + contact details; keep them only while testing.
+        "saveDataSuccessExecution": "all" if CFG.get("saveSuccessfulRuns") else "none",
+        "saveDataErrorExecution": "all",
+        "saveManualExecutions": False,
+        "callerPolicy": "workflowsFromSameOwner",
+    },
+}
+out = HERE / "card-scan.workflow.json"
+out.write_text(json.dumps(workflow, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+print(f"wrote {out} ({len(nodes)} nodes)")

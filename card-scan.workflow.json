@@ -1,0 +1,1335 @@
+{
+  "name": "Card scan → Twenty",
+  "nodes": [
+    {
+      "id": "8f83e762-220e-5624-b20b-92cfedc1db3a",
+      "name": "Card scan form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "authentication": "none",
+        "formTitle": "Scan a card",
+        "formDescription": "Snap it and we'll read it for you. No card? Skip the photos and type the details next.",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "elementName": "themeSwitch",
+              "html": "<div><a href=\"?theme=light\">Light</a><a href=\"?theme=dark\">Dark</a></div>"
+            },
+            {
+              "fieldLabel": "Front",
+              "fieldName": "front",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": "image/*, .pdf"
+            },
+            {
+              "fieldLabel": "Back (optional)",
+              "fieldName": "back",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": "image/*, .pdf"
+            },
+            {
+              "fieldLabel": "Where did you meet?",
+              "fieldName": "metAt",
+              "fieldType": "text",
+              "placeholder": "e.g. Tech meetup, 4 Dec"
+            },
+            {
+              "fieldLabel": "Tags",
+              "fieldName": "tags",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Work"
+                  },
+                  {
+                    "option": "Event"
+                  },
+                  {
+                    "option": "Partner"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Keep the card photos in Twenty?",
+              "fieldName": "keepCard",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No"
+                  },
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              },
+              "defaultValue": "No",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "theme",
+              "fieldName": "theme",
+              "fieldType": "hiddenField",
+              "fieldValue": "auto"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Add by hand",
+          "path": "card-scan",
+          "customCss": "@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');:root{--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\");--cs-tick:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;}@media (prefers-color-scheme: dark){:root{--cs-ground:#1A1512;--cs-card:#26201C;--cs-well:#332B26;--cs-line:#4A3F38;--cs-ink:#F4ECE3;--cs-ink2:#D2C6BA;--cs-hint:#AE9F92;--cs-action:#F0653C;--cs-action-press:#D9552E;--cs-notice:#3A2E17;--cs-notice-line:#5E4B25;--cs-match:#1F2B1E;--cs-match-line:#3A5233;--cs-sel-bg:#F4ECE3;--cs-sel-fg:#1A1512;--cs-error:#FF8A7A;--cs-on-action:#1A1512;--cs-select:#7A3A22;--cs-select-fg:#F4ECE3;--cs-cam:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\");--cs-tick:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\");--cs-divider:#3A322C;--cs-shadow:0 4px 14px rgba(0,0,0,.35);--cs-btn-shadow:0 6px 16px rgba(0,0,0,.4);--sw-l-bg:transparent;--sw-l-fg:#D2C6BA;--sw-d-bg:#F4ECE3;--sw-d-fg:#1A1512;color-scheme:dark;}}:root:has(input[name=\"field-6\"][value=\"light\"]){--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\");--cs-tick:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;}:root:has(input[name=\"field-6\"][value=\"dark\"]){--cs-ground:#1A1512;--cs-card:#26201C;--cs-well:#332B26;--cs-line:#4A3F38;--cs-ink:#F4ECE3;--cs-ink2:#D2C6BA;--cs-hint:#AE9F92;--cs-action:#F0653C;--cs-action-press:#D9552E;--cs-notice:#3A2E17;--cs-notice-line:#5E4B25;--cs-match:#1F2B1E;--cs-match-line:#3A5233;--cs-sel-bg:#F4ECE3;--cs-sel-fg:#1A1512;--cs-error:#FF8A7A;--cs-on-action:#1A1512;--cs-select:#7A3A22;--cs-select-fg:#F4ECE3;--cs-cam:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\");--cs-tick:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\");--cs-divider:#3A322C;--cs-shadow:0 4px 14px rgba(0,0,0,.35);--cs-btn-shadow:0 6px 16px rgba(0,0,0,.4);--sw-l-bg:transparent;--sw-l-fg:#D2C6BA;--sw-d-bg:#F4ECE3;--sw-d-fg:#1A1512;color-scheme:dark;} :root{--cs-tick-m:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\")} html,body{background:var(--cs-ground)!important;color:var(--cs-ink);font-family:Nunito,system-ui,sans-serif!important} ::selection{background:var(--cs-select);color:var(--cs-select-fg)} .container{width:min(430px,100%)!important;padding:18px 16px 32px!important;text-align:left!important;min-height:100vh;border:0!important;box-shadow:none!important} .card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important} form.card{position:relative!important} .form-header h1{font-size:30px!important;font-weight:800!important;color:var(--cs-ink)!important;letter-spacing:-.01em;line-height:1.1!important} .form-header p{color:var(--cs-ink2)!important;font-size:16px!important;padding-top:6px!important;line-height:1.4} .inputs-wrapper{padding:14px 0 10px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:10px} .inputs-wrapper>*{grid-column:1/-1;min-width:0} form label{color:var(--cs-ink)!important;font-size:16px!important;font-weight:700!important;padding-bottom:8px!important;font-family:inherit} label.form-required::after{content:\"\"!important} form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important} form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none} textarea.form-input{min-height:96px;line-height:1.45;resize:vertical} ::placeholder{color:var(--cs-hint)!important;opacity:1!important} .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important} .error-hidden.error-show{display:block!important;visibility:visible} #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s} #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important} #submit-btn:active{transform:scale(.98)} form:has(.clear-button[style*=\"inline-block\"]) #submit-btn{font-size:0!important} form:has(.clear-button[style*=\"inline-block\"]) #submit-btn::after{content:\"Read card\";font-size:20px} #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px} #submit-btn:disabled{background:var(--cs-line)!important;color:var(--cs-ink2)!important;box-shadow:none} #submit-btn span svg{fill:var(--cs-on-action)!important} .multiselect-option:active label{transform:scale(.97)} .multiselect-option label{transition:background-color .15s,color .15s,transform .15s cubic-bezier(.16,1,.3,1)!important} .multiselect{display:flex!important;flex-wrap:wrap;gap:8px;padding:0!important} .multiselect-option{padding:0!important;position:relative;display:block!important} .multiselect-option input{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1} .multiselect-option label{padding:0 16px!important;min-height:44px;display:flex!important;align-items:center;border-radius:22px;background:var(--cs-well);color:var(--cs-ink)!important;font-weight:600!important;font-size:15px!important;transition:background-color .15s,color .15s} .multiselect-option input:checked+label{background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important} .multiselect-option input:focus-visible+label{outline:3px solid var(--cs-action);outline-offset:2px} .multiselect:not([data-radio-select]) .multiselect-option input:checked+label::before{content:'';width:15px;height:15px;margin-right:6px;background:currentColor;-webkit-mask:var(--cs-tick-m) center/contain no-repeat;mask:var(--cs-tick-m) center/contain no-repeat} div.html{color:var(--cs-ink)!important;font-size:16px!important} div.html a{color:var(--cs-ink)!important} .form-header{padding-top:16px!important} .form-header::before{content:\"\";display:block;height:6px;border-radius:3px;margin:0 160px 22px 0;background:linear-gradient(90deg,var(--cs-ink) 0 32%,transparent 32% 34%,var(--cs-line) 34% 66%,transparent 66% 68%,var(--cs-line) 68% 100%)} .inputs-wrapper>div:not(.html){background:var(--cs-card);border-radius:22px;padding:16px;box-shadow:var(--cs-shadow)} .inputs-wrapper>.html:first-child{position:absolute;top:0;right:0;padding:3px;margin:0;background:var(--cs-well);border-radius:19px;z-index:2} .inputs-wrapper>.html:first-child div{display:flex} .inputs-wrapper>.html:first-child a{margin:0!important;min-width:60px;height:32px;padding:0 12px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:14px!important;font-weight:700!important;text-decoration:none} .inputs-wrapper>.html:first-child a:first-child{background:var(--sw-l-bg);color:var(--sw-l-fg)!important} .inputs-wrapper>.html:first-child a:last-child{background:var(--sw-d-bg);color:var(--sw-d-fg)!important} .inputs-wrapper>.html:first-child a::before{content:'';width:15px;height:15px;margin-right:5px;background:currentColor;-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E\") center/contain no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E\") center/contain no-repeat} .inputs-wrapper>.html:first-child a:last-child::before{-webkit-mask-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/%3E%3C/svg%3E\");mask-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/%3E%3C/svg%3E\")} .inputs-wrapper>.file-input-wrapper{grid-column:auto;display:block!important;padding:12px!important} .file-input-wrapper label{text-align:center!important} input[type=file]{display:block;width:100%;height:112px;border:2px dashed var(--cs-line)!important;border-radius:16px!important;background:var(--cs-well) var(--cs-cam) center/34px no-repeat!important;padding:0!important;color:transparent!important;font-size:0!important;cursor:pointer;overflow:hidden} input[type=file]::file-selector-button{display:block;width:100%;height:112px;margin:0;border:0;background:transparent;color:transparent;cursor:pointer} input[type=file]:focus-visible{outline:3px solid var(--cs-action);outline-offset:2px} .file-input-wrapper:has(.clear-button[style*=\"inline-block\"]) input[type=file]{border-style:solid!important;border-color:var(--cs-ink)!important;background-image:var(--cs-tick)!important} .clear-button{top:auto!important;bottom:20px!important;right:20px!important;transform:none!important;width:32px!important;height:32px!important;line-height:32px!important;border-radius:16px!important;background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important;font-size:18px!important}"
+        }
+      },
+      "webhookId": "48c66eb0-53f1-5d4c-9ba7-107a7d8b9186"
+    },
+    {
+      "id": "87c9158e-0f55-5185-af7c-6c080ec54566",
+      "name": "Photo attached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1af1fb76-abba-54a9-a948-ba47705fe1de",
+              "leftValue": "={{ Object.values($binary ?? {}).some(b => String(b.mimeType || '').startsWith('image/')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "3a7dd4bc-71bc-586a-a365-f7527527a966",
+      "name": "Split photos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// One item per photo (front, back), each as binary 'data', front first.\nconst item = $input.first();\nconst out = Object.keys(item.binary ?? {})\n  .filter(k => String(item.binary[k].mimeType || '').startsWith('image/'))\n  .map(k => ({\n  json: { side: /back/i.test(k) ? 'back' : 'front' }, binary: { data: item.binary[k] } }));\nout.sort((a, b) => (a.json.side === 'front' ? 0 : 1) - (b.json.side === 'front' ? 0 : 1));\nreturn out;"
+      }
+    },
+    {
+      "id": "e82a63be-a152-5542-95c7-76fb3df252af",
+      "name": "Shrink photo",
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "operation": "resize",
+        "dataPropertyName": "data",
+        "width": 2000,
+        "height": 2000,
+        "resizeOption": "onlyIfLarger",
+        "options": {
+          "format": "jpeg",
+          "quality": 85
+        }
+      }
+    },
+    {
+      "id": "4af8daf5-19df-5f48-80bb-fdbabc1ad292",
+      "name": "Build Claude request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Turns the (shrunk) front/back photos into ONE Claude Messages API request body.\nconst items = $input.all();\nconst content = [], photos = [], binary = {};\nfor (let i = 0; i < items.length; i++) {\n  const side = items[i].json.side;\n  const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n  const mime = (items[i].binary.data.mimeType || 'image/jpeg').toLowerCase();\n  content.push({ type: 'text', text: side === 'back' ? 'Back of the card:' : 'Front of the card:' });\n  content.push({ type: 'image', source: { type: 'base64', media_type: mime, data: buf.toString('base64') } });\n  photos.push({ side, bytes: buf.length, mime });\n  binary[side] = items[i].binary.data;\n}\ncontent.push({ type: 'text', text: \"These are photos of one business card: the front, and the back if it was provided (each is labelled, and may be rotated or at an angle). Combine what is printed on both sides, and copy exactly what is printed into the fields. Use an empty string or empty list for anything that is not on the card - never guess, look up or invent details. firstName = first given name, lastName = surname; put middle names or nicknames in 'other'. Phones: 'number' = digits only, without the country code; 'callingCode' like '+1'; 'countryCode' = ISO 3166 alpha-2 like 'US'. A 10-digit number with no country shown is +1 / US. 'website' as printed. 'country' as a full English name; if the address is clearly in the United States, use 'United States'. 'other' = anything else worth keeping (tagline, middle name, social handles), one short line. Set isBusinessCard to false if the photo is not a business card or is too blurry to read.\" });\nconst body = {\n  model: \"claude-opus-5-5\",\n  'max_tokens': 8000,\n  output_config: { effort: 'low', format: { type: 'json_schema', schema: {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"isBusinessCard\", \"firstName\", \"lastName\", \"jobTitle\", \"company\", \"emails\", \"phones\", \"website\", \"linkedin\", \"street\", \"city\", \"state\", \"postcode\", \"country\", \"other\"], \"properties\": {\"isBusinessCard\": {\"type\": \"boolean\"}, \"firstName\": {\"type\": \"string\"}, \"lastName\": {\"type\": \"string\"}, \"jobTitle\": {\"type\": \"string\"}, \"company\": {\"type\": \"string\"}, \"emails\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"phones\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"callingCode\", \"number\", \"countryCode\", \"kind\"], \"properties\": {\"callingCode\": {\"type\": \"string\"}, \"number\": {\"type\": \"string\"}, \"countryCode\": {\"type\": \"string\"}, \"kind\": {\"type\": \"string\", \"enum\": [\"mobile\", \"office\", \"fax\", \"other\"]}}}}, \"website\": {\"type\": \"string\"}, \"linkedin\": {\"type\": \"string\"}, \"street\": {\"type\": \"string\"}, \"city\": {\"type\": \"string\"}, \"state\": {\"type\": \"string\"}, \"postcode\": {\"type\": \"string\"}, \"country\": {\"type\": \"string\"}, \"other\": {\"type\": \"string\"}}} } },\n  fallbacks: 'default',\n  messages: [{ role: 'user', content }],\n};\nreturn [{ json: { body, photos }, binary }];"
+      }
+    },
+    {
+      "id": "96cb2cac-074e-55f4-a874-6295b4f53ed3",
+      "name": "Claude reads card",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Anthropic card-scan"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "64f600b7-5906-5691-a513-d9bcf73e7307",
+      "name": "Tidy details",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Normalise what Claude read (or nothing, if no photo) and build Twenty look-up filters.\nlet x = {}, readStatus = 'nophoto';\nif ($('Claude reads card').isExecuted) {\n  const r = $('Claude reads card').first().json;\n  const t = (r.content || []).find(b => b.type === 'text');\n  if (r.stop_reason === 'end_turn' && t) {\n    try { x = JSON.parse(t.text); readStatus = x.isBusinessCard === false ? 'unreadable' : 'ok'; }\n    catch (e) { readStatus = 'error'; }\n  } else { readStatus = 'error'; }\n}\n// A file was attached but none of it was a photo (e.g. a PDF picked by mistake).\nif (readStatus === 'nophoto' && Object.keys($('Card scan form').first().binary ?? {}).length) readStatus = 'notphoto';\nconst s = v => (typeof v === 'string' ? v.trim() : '');\nconst emails = (x.emails || []).map(e => s(e).toLowerCase()).filter(e => /.+@.+\\..+/.test(e));\nconst phones = (x.phones || []).filter(p => p && p.kind !== 'fax' && s(p.number))\n  .map(p => `${s(p.callingCode) || '+1'} ${s(p.number).replace(/\\D/g, '')}`);\nconst site = s(x.website).replace(/^https?:\\/\\//i, '').replace(/^www\\./i, '').replace(/\\/+$/, '');\nconst FREE = ['gmail.com','googlemail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com',\n  'me.com','aol.com','proton.me','protonmail.com','msn.com','comcast.net','verizon.net'];\nlet domain = site.split('/')[0].toLowerCase();\nif (!domain && emails[0]) { const d = emails[0].split('@')[1]; if (!FREE.includes(d)) domain = d; }\nconst d = {\n  firstName: s(x.firstName), lastName: s(x.lastName), jobTitle: s(x.jobTitle), company: s(x.company),\n  email: emails[0] || '', email2: emails[1] || '', phone: phones[0] || '', phone2: phones[1] || '',\n  website: site, linkedin: s(x.linkedin), street: s(x.street), city: s(x.city), state: s(x.state),\n  postcode: s(x.postcode), country: s(x.country), other: s(x.other),\n};\nconst q = v => '\"' + v.replace(/[\"\\\\]/g, '') + '\"';\n// Nothing to look up: filters that can never match (Twenty rejects a nil-UUID id filter).\nconst either = (parts, none) => parts.length === 0 ? none : parts.length === 1 ? parts[0] : `or(${parts.join(',')})`;\nconst p = [];\nif (d.email) p.push(`emails.primaryEmail[ilike]:${q(d.email)}`);\nif (d.firstName && d.lastName) p.push(`and(name.firstName[ilike]:${q(d.firstName)},name.lastName[ilike]:${q(d.lastName)})`);\nconst c = [];\nif (domain) c.push(`domainName.primaryLinkUrl[ilike]:${q('%' + domain + '%')}`);\nif (d.company) c.push(`name[ilike]:${q(d.company)}`);\nconst sides = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.map(p => p.side) : [];\nreturn [{ json: { d, domain, readStatus, sides, peopleFilter: either(p, 'emails.primaryEmail[eq]:\"no-match@invalid\"'), companyFilter: either(c, 'name[eq]:\"__no_match__\"') } }];"
+      }
+    },
+    {
+      "id": "02d6cb17-9a48-586c-bc83-ee1c7bb2cbe1",
+      "name": "Find people",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/people",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "={{ $('Tidy details').first().json.peopleFilter }}"
+            },
+            {
+              "name": "limit",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "33296e41-ef12-5e73-9fef-5ef27ba2f153",
+      "name": "Find companies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/companies",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "={{ $('Tidy details').first().json.companyFilter }}"
+            },
+            {
+              "name": "limit",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "74838137-9d35-50f5-94ea-81acd7786267",
+      "name": "Prepare review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const t = $('Tidy details').first().json, d = t.d;\nconst people = ($('Find people').first().json.data || {}).people || [];\nconst companies = ($('Find companies').first().json.data || {}).companies || [];\nconst form = $('Card scan form').first().json;\nconst theme = ['light', 'dark'].includes(form.theme) ? form.theme : 'auto';\nconst themeQ = theme === 'auto' ? '' : `?theme=${theme}`;\nconst CSS = {\"review\": {\"auto\": \"@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');:root{--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;}@media (prefers-color-scheme: dark){:root{--cs-ground:#1A1512;--cs-card:#26201C;--cs-well:#332B26;--cs-line:#4A3F38;--cs-ink:#F4ECE3;--cs-ink2:#D2C6BA;--cs-hint:#AE9F92;--cs-action:#F0653C;--cs-action-press:#D9552E;--cs-notice:#3A2E17;--cs-notice-line:#5E4B25;--cs-match:#1F2B1E;--cs-match-line:#3A5233;--cs-sel-bg:#F4ECE3;--cs-sel-fg:#1A1512;--cs-error:#FF8A7A;--cs-on-action:#1A1512;--cs-select:#7A3A22;--cs-select-fg:#F4ECE3;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#3A322C;--cs-shadow:0 4px 14px rgba(0,0,0,.35);--cs-btn-shadow:0 6px 16px rgba(0,0,0,.4);--sw-l-bg:transparent;--sw-l-fg:#D2C6BA;--sw-d-bg:#F4ECE3;--sw-d-fg:#1A1512;color-scheme:dark;}} :root{--cs-tick-m:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\")} html,body{background:var(--cs-ground)!important;color:var(--cs-ink);font-family:Nunito,system-ui,sans-serif!important} ::selection{background:var(--cs-select);color:var(--cs-select-fg)} .container{width:min(430px,100%)!important;padding:18px 16px 32px!important;text-align:left!important;min-height:100vh;border:0!important;box-shadow:none!important} .card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important} form.card{position:relative!important} .form-header h1{font-size:30px!important;font-weight:800!important;color:var(--cs-ink)!important;letter-spacing:-.01em;line-height:1.1!important} .form-header p{color:var(--cs-ink2)!important;font-size:16px!important;padding-top:6px!important;line-height:1.4} .inputs-wrapper{padding:14px 0 10px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:10px} .inputs-wrapper>*{grid-column:1/-1;min-width:0} form label{color:var(--cs-ink)!important;font-size:16px!important;font-weight:700!important;padding-bottom:8px!important;font-family:inherit} label.form-required::after{content:\\\"\\\"!important} form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important} form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none} textarea.form-input{min-height:96px;line-height:1.45;resize:vertical} ::placeholder{color:var(--cs-hint)!important;opacity:1!important} .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important} .error-hidden.error-show{display:block!important;visibility:visible} #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s} #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important} #submit-btn:active{transform:scale(.98)} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn{font-size:0!important} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn::after{content:\\\"Read card\\\";font-size:20px} #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px} #submit-btn:disabled{background:var(--cs-line)!important;color:var(--cs-ink2)!important;box-shadow:none} #submit-btn span svg{fill:var(--cs-on-action)!important} .multiselect-option:active label{transform:scale(.97)} .multiselect-option label{transition:background-color .15s,color .15s,transform .15s cubic-bezier(.16,1,.3,1)!important} .multiselect{display:flex!important;flex-wrap:wrap;gap:8px;padding:0!important} .multiselect-option{padding:0!important;position:relative;display:block!important} .multiselect-option input{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1} .multiselect-option label{padding:0 16px!important;min-height:44px;display:flex!important;align-items:center;border-radius:22px;background:var(--cs-well);color:var(--cs-ink)!important;font-weight:600!important;font-size:15px!important;transition:background-color .15s,color .15s} .multiselect-option input:checked+label{background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important} .multiselect-option input:focus-visible+label{outline:3px solid var(--cs-action);outline-offset:2px} .multiselect:not([data-radio-select]) .multiselect-option input:checked+label::before{content:'';width:15px;height:15px;margin-right:6px;background:currentColor;-webkit-mask:var(--cs-tick-m) center/contain no-repeat;mask:var(--cs-tick-m) center/contain no-repeat} div.html{color:var(--cs-ink)!important;font-size:16px!important} div.html a{color:var(--cs-ink)!important} .form-header::before{content:\\\"\\\";display:block;height:6px;border-radius:3px;margin:16px 0 22px;background:linear-gradient(90deg,var(--cs-ink) 0 32%,transparent 32% 34%,var(--cs-ink) 34% 66%,transparent 66% 68%,var(--cs-line) 68% 100%)} form.card{padding-bottom:64px!important} .inputs-wrapper{background:var(--cs-card);border-radius:22px;padding:16px!important;box-shadow:var(--cs-shadow);margin-bottom:12px;row-gap:12px} .inputs-wrapper>.html:has(h4){background:var(--cs-notice);margin:-16px -16px 0;padding:14px 16px;border-radius:22px 22px 0 0} .inputs-wrapper>.html:has(h5){background:var(--cs-match);margin:-12px -16px 0;padding:14px 16px;border-top:1px solid var(--cs-notice-line)} div.html h4,div.html h5{font-size:16px!important;font-weight:800!important;color:var(--cs-ink)!important;margin:0 0 4px!important;line-height:1.3!important} div.html p{font-size:15px!important;line-height:1.45!important;margin:0 0 4px!important;color:var(--cs-ink)!important} div.html h3{font-size:18px!important;font-weight:800!important;color:var(--cs-ink)!important;margin:12px 0 -4px!important;line-height:1.2!important} .multiselect[data-radio-select]{flex-direction:column} .multiselect[data-radio-select] .multiselect-option label{border-radius:14px;min-height:50px;padding-left:46px!important;position:relative} .multiselect[data-radio-select] .multiselect-option label::before{content:\\\"\\\";position:absolute;left:16px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;border:2px solid var(--cs-hint);box-sizing:border-box} .multiselect[data-radio-select] .multiselect-option input:checked+label{background:var(--cs-card)!important;color:var(--cs-ink)!important;outline:2px solid var(--cs-ink)} .multiselect[data-radio-select] .multiselect-option input:checked+label::before{border:6px solid var(--cs-ink)} .inputs-wrapper>.html:last-child{position:absolute;left:0;right:0;bottom:6px;text-align:center} .inputs-wrapper>.html:last-child a{display:inline-flex;align-items:center;min-height:48px;font-size:16px!important;font-weight:700!important;color:var(--cs-ink2)!important;text-underline-offset:4px}\", \"light\": \"@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');:root{--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;} :root{--cs-tick-m:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\")} html,body{background:var(--cs-ground)!important;color:var(--cs-ink);font-family:Nunito,system-ui,sans-serif!important} ::selection{background:var(--cs-select);color:var(--cs-select-fg)} .container{width:min(430px,100%)!important;padding:18px 16px 32px!important;text-align:left!important;min-height:100vh;border:0!important;box-shadow:none!important} .card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important} form.card{position:relative!important} .form-header h1{font-size:30px!important;font-weight:800!important;color:var(--cs-ink)!important;letter-spacing:-.01em;line-height:1.1!important} .form-header p{color:var(--cs-ink2)!important;font-size:16px!important;padding-top:6px!important;line-height:1.4} .inputs-wrapper{padding:14px 0 10px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:10px} .inputs-wrapper>*{grid-column:1/-1;min-width:0} form label{color:var(--cs-ink)!important;font-size:16px!important;font-weight:700!important;padding-bottom:8px!important;font-family:inherit} label.form-required::after{content:\\\"\\\"!important} form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important} form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none} textarea.form-input{min-height:96px;line-height:1.45;resize:vertical} ::placeholder{color:var(--cs-hint)!important;opacity:1!important} .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important} .error-hidden.error-show{display:block!important;visibility:visible} #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s} #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important} #submit-btn:active{transform:scale(.98)} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn{font-size:0!important} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn::after{content:\\\"Read card\\\";font-size:20px} #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px} #submit-btn:disabled{background:var(--cs-line)!important;color:var(--cs-ink2)!important;box-shadow:none} #submit-btn span svg{fill:var(--cs-on-action)!important} .multiselect-option:active label{transform:scale(.97)} .multiselect-option label{transition:background-color .15s,color .15s,transform .15s cubic-bezier(.16,1,.3,1)!important} .multiselect{display:flex!important;flex-wrap:wrap;gap:8px;padding:0!important} .multiselect-option{padding:0!important;position:relative;display:block!important} .multiselect-option input{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1} .multiselect-option label{padding:0 16px!important;min-height:44px;display:flex!important;align-items:center;border-radius:22px;background:var(--cs-well);color:var(--cs-ink)!important;font-weight:600!important;font-size:15px!important;transition:background-color .15s,color .15s} .multiselect-option input:checked+label{background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important} .multiselect-option input:focus-visible+label{outline:3px solid var(--cs-action);outline-offset:2px} .multiselect:not([data-radio-select]) .multiselect-option input:checked+label::before{content:'';width:15px;height:15px;margin-right:6px;background:currentColor;-webkit-mask:var(--cs-tick-m) center/contain no-repeat;mask:var(--cs-tick-m) center/contain no-repeat} div.html{color:var(--cs-ink)!important;font-size:16px!important} div.html a{color:var(--cs-ink)!important} .form-header::before{content:\\\"\\\";display:block;height:6px;border-radius:3px;margin:16px 0 22px;background:linear-gradient(90deg,var(--cs-ink) 0 32%,transparent 32% 34%,var(--cs-ink) 34% 66%,transparent 66% 68%,var(--cs-line) 68% 100%)} form.card{padding-bottom:64px!important} .inputs-wrapper{background:var(--cs-card);border-radius:22px;padding:16px!important;box-shadow:var(--cs-shadow);margin-bottom:12px;row-gap:12px} .inputs-wrapper>.html:has(h4){background:var(--cs-notice);margin:-16px -16px 0;padding:14px 16px;border-radius:22px 22px 0 0} .inputs-wrapper>.html:has(h5){background:var(--cs-match);margin:-12px -16px 0;padding:14px 16px;border-top:1px solid var(--cs-notice-line)} div.html h4,div.html h5{font-size:16px!important;font-weight:800!important;color:var(--cs-ink)!important;margin:0 0 4px!important;line-height:1.3!important} div.html p{font-size:15px!important;line-height:1.45!important;margin:0 0 4px!important;color:var(--cs-ink)!important} div.html h3{font-size:18px!important;font-weight:800!important;color:var(--cs-ink)!important;margin:12px 0 -4px!important;line-height:1.2!important} .multiselect[data-radio-select]{flex-direction:column} .multiselect[data-radio-select] .multiselect-option label{border-radius:14px;min-height:50px;padding-left:46px!important;position:relative} .multiselect[data-radio-select] .multiselect-option label::before{content:\\\"\\\";position:absolute;left:16px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;border:2px solid var(--cs-hint);box-sizing:border-box} .multiselect[data-radio-select] .multiselect-option input:checked+label{background:var(--cs-card)!important;color:var(--cs-ink)!important;outline:2px solid var(--cs-ink)} .multiselect[data-radio-select] .multiselect-option input:checked+label::before{border:6px solid var(--cs-ink)} .inputs-wrapper>.html:last-child{position:absolute;left:0;right:0;bottom:6px;text-align:center} .inputs-wrapper>.html:last-child a{display:inline-flex;align-items:center;min-height:48px;font-size:16px!important;font-weight:700!important;color:var(--cs-ink2)!important;text-underline-offset:4px}\", \"dark\": \"@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');:root{--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;}:root{--cs-ground:#1A1512;--cs-card:#26201C;--cs-well:#332B26;--cs-line:#4A3F38;--cs-ink:#F4ECE3;--cs-ink2:#D2C6BA;--cs-hint:#AE9F92;--cs-action:#F0653C;--cs-action-press:#D9552E;--cs-notice:#3A2E17;--cs-notice-line:#5E4B25;--cs-match:#1F2B1E;--cs-match-line:#3A5233;--cs-sel-bg:#F4ECE3;--cs-sel-fg:#1A1512;--cs-error:#FF8A7A;--cs-on-action:#1A1512;--cs-select:#7A3A22;--cs-select-fg:#F4ECE3;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#3A322C;--cs-shadow:0 4px 14px rgba(0,0,0,.35);--cs-btn-shadow:0 6px 16px rgba(0,0,0,.4);--sw-l-bg:transparent;--sw-l-fg:#D2C6BA;--sw-d-bg:#F4ECE3;--sw-d-fg:#1A1512;color-scheme:dark;} :root{--cs-tick-m:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\")} html,body{background:var(--cs-ground)!important;color:var(--cs-ink);font-family:Nunito,system-ui,sans-serif!important} ::selection{background:var(--cs-select);color:var(--cs-select-fg)} .container{width:min(430px,100%)!important;padding:18px 16px 32px!important;text-align:left!important;min-height:100vh;border:0!important;box-shadow:none!important} .card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important} form.card{position:relative!important} .form-header h1{font-size:30px!important;font-weight:800!important;color:var(--cs-ink)!important;letter-spacing:-.01em;line-height:1.1!important} .form-header p{color:var(--cs-ink2)!important;font-size:16px!important;padding-top:6px!important;line-height:1.4} .inputs-wrapper{padding:14px 0 10px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:10px} .inputs-wrapper>*{grid-column:1/-1;min-width:0} form label{color:var(--cs-ink)!important;font-size:16px!important;font-weight:700!important;padding-bottom:8px!important;font-family:inherit} label.form-required::after{content:\\\"\\\"!important} form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important} form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none} textarea.form-input{min-height:96px;line-height:1.45;resize:vertical} ::placeholder{color:var(--cs-hint)!important;opacity:1!important} .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important} .error-hidden.error-show{display:block!important;visibility:visible} #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s} #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important} #submit-btn:active{transform:scale(.98)} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn{font-size:0!important} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn::after{content:\\\"Read card\\\";font-size:20px} #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px} #submit-btn:disabled{background:var(--cs-line)!important;color:var(--cs-ink2)!important;box-shadow:none} #submit-btn span svg{fill:var(--cs-on-action)!important} .multiselect-option:active label{transform:scale(.97)} .multiselect-option label{transition:background-color .15s,color .15s,transform .15s cubic-bezier(.16,1,.3,1)!important} .multiselect{display:flex!important;flex-wrap:wrap;gap:8px;padding:0!important} .multiselect-option{padding:0!important;position:relative;display:block!important} .multiselect-option input{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1} .multiselect-option label{padding:0 16px!important;min-height:44px;display:flex!important;align-items:center;border-radius:22px;background:var(--cs-well);color:var(--cs-ink)!important;font-weight:600!important;font-size:15px!important;transition:background-color .15s,color .15s} .multiselect-option input:checked+label{background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important} .multiselect-option input:focus-visible+label{outline:3px solid var(--cs-action);outline-offset:2px} .multiselect:not([data-radio-select]) .multiselect-option input:checked+label::before{content:'';width:15px;height:15px;margin-right:6px;background:currentColor;-webkit-mask:var(--cs-tick-m) center/contain no-repeat;mask:var(--cs-tick-m) center/contain no-repeat} div.html{color:var(--cs-ink)!important;font-size:16px!important} div.html a{color:var(--cs-ink)!important} .form-header::before{content:\\\"\\\";display:block;height:6px;border-radius:3px;margin:16px 0 22px;background:linear-gradient(90deg,var(--cs-ink) 0 32%,transparent 32% 34%,var(--cs-ink) 34% 66%,transparent 66% 68%,var(--cs-line) 68% 100%)} form.card{padding-bottom:64px!important} .inputs-wrapper{background:var(--cs-card);border-radius:22px;padding:16px!important;box-shadow:var(--cs-shadow);margin-bottom:12px;row-gap:12px} .inputs-wrapper>.html:has(h4){background:var(--cs-notice);margin:-16px -16px 0;padding:14px 16px;border-radius:22px 22px 0 0} .inputs-wrapper>.html:has(h5){background:var(--cs-match);margin:-12px -16px 0;padding:14px 16px;border-top:1px solid var(--cs-notice-line)} div.html h4,div.html h5{font-size:16px!important;font-weight:800!important;color:var(--cs-ink)!important;margin:0 0 4px!important;line-height:1.3!important} div.html p{font-size:15px!important;line-height:1.45!important;margin:0 0 4px!important;color:var(--cs-ink)!important} div.html h3{font-size:18px!important;font-weight:800!important;color:var(--cs-ink)!important;margin:12px 0 -4px!important;line-height:1.2!important} .multiselect[data-radio-select]{flex-direction:column} .multiselect[data-radio-select] .multiselect-option label{border-radius:14px;min-height:50px;padding-left:46px!important;position:relative} .multiselect[data-radio-select] .multiselect-option label::before{content:\\\"\\\";position:absolute;left:16px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;border:2px solid var(--cs-hint);box-sizing:border-box} .multiselect[data-radio-select] .multiselect-option input:checked+label{background:var(--cs-card)!important;color:var(--cs-ink)!important;outline:2px solid var(--cs-ink)} .multiselect[data-radio-select] .multiselect-option input:checked+label::before{border:6px solid var(--cs-ink)} .inputs-wrapper>.html:last-child{position:absolute;left:0;right:0;bottom:6px;text-align:center} .inputs-wrapper>.html:last-child a{display:inline-flex;align-items:center;min-height:48px;font-size:16px!important;font-weight:700!important;color:var(--cs-ink2)!important;text-underline-offset:4px}\"}, \"saved\": {\"auto\": \"@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');:root{--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;}@media (prefers-color-scheme: dark){:root{--cs-ground:#1A1512;--cs-card:#26201C;--cs-well:#332B26;--cs-line:#4A3F38;--cs-ink:#F4ECE3;--cs-ink2:#D2C6BA;--cs-hint:#AE9F92;--cs-action:#F0653C;--cs-action-press:#D9552E;--cs-notice:#3A2E17;--cs-notice-line:#5E4B25;--cs-match:#1F2B1E;--cs-match-line:#3A5233;--cs-sel-bg:#F4ECE3;--cs-sel-fg:#1A1512;--cs-error:#FF8A7A;--cs-on-action:#1A1512;--cs-select:#7A3A22;--cs-select-fg:#F4ECE3;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#3A322C;--cs-shadow:0 4px 14px rgba(0,0,0,.35);--cs-btn-shadow:0 6px 16px rgba(0,0,0,.4);--sw-l-bg:transparent;--sw-l-fg:#D2C6BA;--sw-d-bg:#F4ECE3;--sw-d-fg:#1A1512;color-scheme:dark;}} :root{--cs-tick-m:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\")} html,body{background:var(--cs-ground)!important;color:var(--cs-ink);font-family:Nunito,system-ui,sans-serif!important} ::selection{background:var(--cs-select);color:var(--cs-select-fg)} .container{width:min(430px,100%)!important;padding:18px 16px 32px!important;text-align:left!important;min-height:100vh;border:0!important;box-shadow:none!important} .card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important} form.card{position:relative!important} .form-header h1{font-size:30px!important;font-weight:800!important;color:var(--cs-ink)!important;letter-spacing:-.01em;line-height:1.1!important} .form-header p{color:var(--cs-ink2)!important;font-size:16px!important;padding-top:6px!important;line-height:1.4} .inputs-wrapper{padding:14px 0 10px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:10px} .inputs-wrapper>*{grid-column:1/-1;min-width:0} form label{color:var(--cs-ink)!important;font-size:16px!important;font-weight:700!important;padding-bottom:8px!important;font-family:inherit} label.form-required::after{content:\\\"\\\"!important} form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important} form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none} textarea.form-input{min-height:96px;line-height:1.45;resize:vertical} ::placeholder{color:var(--cs-hint)!important;opacity:1!important} .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important} .error-hidden.error-show{display:block!important;visibility:visible} #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s} #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important} #submit-btn:active{transform:scale(.98)} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn{font-size:0!important} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn::after{content:\\\"Read card\\\";font-size:20px} #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px} #submit-btn:disabled{background:var(--cs-line)!important;color:var(--cs-ink2)!important;box-shadow:none} #submit-btn span svg{fill:var(--cs-on-action)!important} .multiselect-option:active label{transform:scale(.97)} .multiselect-option label{transition:background-color .15s,color .15s,transform .15s cubic-bezier(.16,1,.3,1)!important} .multiselect{display:flex!important;flex-wrap:wrap;gap:8px;padding:0!important} .multiselect-option{padding:0!important;position:relative;display:block!important} .multiselect-option input{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1} .multiselect-option label{padding:0 16px!important;min-height:44px;display:flex!important;align-items:center;border-radius:22px;background:var(--cs-well);color:var(--cs-ink)!important;font-weight:600!important;font-size:15px!important;transition:background-color .15s,color .15s} .multiselect-option input:checked+label{background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important} .multiselect-option input:focus-visible+label{outline:3px solid var(--cs-action);outline-offset:2px} .multiselect:not([data-radio-select]) .multiselect-option input:checked+label::before{content:'';width:15px;height:15px;margin-right:6px;background:currentColor;-webkit-mask:var(--cs-tick-m) center/contain no-repeat;mask:var(--cs-tick-m) center/contain no-repeat} div.html{color:var(--cs-ink)!important;font-size:16px!important} div.html a{color:var(--cs-ink)!important} body{display:block!important;margin:0} .cs{max-width:430px;margin:0 auto;padding:18px 16px 32px;font-family:Nunito,system-ui,sans-serif;color:var(--cs-ink)} .cs-steps{height:6px;border-radius:3px;margin:16px 0 22px;background:linear-gradient(90deg,var(--cs-ink) 0 32%,transparent 32% 34%,var(--cs-ink) 34% 66%,transparent 66% 68%,var(--cs-ink) 68% 100%)} .cs-head{text-align:center;margin-bottom:14px} .cs-tick{width:64px;height:64px;border-radius:50%;background:var(--cs-card);box-shadow:var(--cs-shadow);display:flex;align-items:center;justify-content:center;margin:0 auto 12px} .cs-tick svg{width:32px;height:32px} .cs-tick{animation:cs-pop .5s cubic-bezier(.16,1,.3,1) both}.cs-tick path{stroke-dasharray:24;stroke-dashoffset:24;animation:cs-draw .45s .15s cubic-bezier(.16,1,.3,1) forwards} @keyframes cs-pop{from{transform:scale(.6);opacity:.4}to{transform:scale(1);opacity:1}}@keyframes cs-draw{to{stroke-dashoffset:0}} @media (prefers-reduced-motion:reduce){.cs-tick,.cs-tick path{animation:none;stroke-dashoffset:0}} .cs h1{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0} .cs-sub{font-size:16px;color:var(--cs-ink2);margin:6px 0 0} .cs-card{background:var(--cs-card);border-radius:22px;padding:16px;margin-bottom:10px;box-shadow:var(--cs-shadow)} .cs-person{display:flex;align-items:center;gap:14px} .cs-avatar{width:52px;height:52px;border-radius:50%;background:var(--cs-sel-bg);color:var(--cs-sel-fg);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none} .cs-name{font-weight:800;font-size:19px;overflow-wrap:anywhere} .cs-meta{color:var(--cs-ink2);font-size:15px;margin-top:2px;overflow-wrap:anywhere} .cs-pill{display:inline-flex;margin:8px 6px 0 0;padding:4px 12px;border-radius:14px;background:var(--cs-well);font-size:13px;font-weight:700} .cs-q{font-size:16px;font-weight:700;margin:0 0 10px} .cs-did{list-style:none;padding:0;margin:0} .cs-did li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:16px;line-height:1.4;border-top:1px solid var(--cs-divider)} .cs-did li:first-child{border-top:0;padding-top:0} .cs-did svg{flex:none;width:20px;height:20px;margin-top:1px} .cs-did small{display:block;color:var(--cs-hint);font-size:14px;overflow-wrap:anywhere} .cs-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;border-radius:29px;background:var(--cs-action);color:var(--cs-on-action);font-size:20px;font-weight:800;text-decoration:none;box-shadow:var(--cs-btn-shadow);box-sizing:border-box;transition:background-color .15s} .cs-btn:hover{background:var(--cs-action-press)} .cs-btn.cs-quiet{background:transparent;color:var(--cs-ink);box-shadow:none;border:2px solid var(--cs-ink);min-height:52px;font-size:17px;margin-top:10px} .cs-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px}\", \"light\": \"@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');:root{--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;} :root{--cs-tick-m:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\")} html,body{background:var(--cs-ground)!important;color:var(--cs-ink);font-family:Nunito,system-ui,sans-serif!important} ::selection{background:var(--cs-select);color:var(--cs-select-fg)} .container{width:min(430px,100%)!important;padding:18px 16px 32px!important;text-align:left!important;min-height:100vh;border:0!important;box-shadow:none!important} .card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important} form.card{position:relative!important} .form-header h1{font-size:30px!important;font-weight:800!important;color:var(--cs-ink)!important;letter-spacing:-.01em;line-height:1.1!important} .form-header p{color:var(--cs-ink2)!important;font-size:16px!important;padding-top:6px!important;line-height:1.4} .inputs-wrapper{padding:14px 0 10px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:10px} .inputs-wrapper>*{grid-column:1/-1;min-width:0} form label{color:var(--cs-ink)!important;font-size:16px!important;font-weight:700!important;padding-bottom:8px!important;font-family:inherit} label.form-required::after{content:\\\"\\\"!important} form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important} form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none} textarea.form-input{min-height:96px;line-height:1.45;resize:vertical} ::placeholder{color:var(--cs-hint)!important;opacity:1!important} .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important} .error-hidden.error-show{display:block!important;visibility:visible} #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s} #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important} #submit-btn:active{transform:scale(.98)} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn{font-size:0!important} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn::after{content:\\\"Read card\\\";font-size:20px} #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px} #submit-btn:disabled{background:var(--cs-line)!important;color:var(--cs-ink2)!important;box-shadow:none} #submit-btn span svg{fill:var(--cs-on-action)!important} .multiselect-option:active label{transform:scale(.97)} .multiselect-option label{transition:background-color .15s,color .15s,transform .15s cubic-bezier(.16,1,.3,1)!important} .multiselect{display:flex!important;flex-wrap:wrap;gap:8px;padding:0!important} .multiselect-option{padding:0!important;position:relative;display:block!important} .multiselect-option input{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1} .multiselect-option label{padding:0 16px!important;min-height:44px;display:flex!important;align-items:center;border-radius:22px;background:var(--cs-well);color:var(--cs-ink)!important;font-weight:600!important;font-size:15px!important;transition:background-color .15s,color .15s} .multiselect-option input:checked+label{background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important} .multiselect-option input:focus-visible+label{outline:3px solid var(--cs-action);outline-offset:2px} .multiselect:not([data-radio-select]) .multiselect-option input:checked+label::before{content:'';width:15px;height:15px;margin-right:6px;background:currentColor;-webkit-mask:var(--cs-tick-m) center/contain no-repeat;mask:var(--cs-tick-m) center/contain no-repeat} div.html{color:var(--cs-ink)!important;font-size:16px!important} div.html a{color:var(--cs-ink)!important} body{display:block!important;margin:0} .cs{max-width:430px;margin:0 auto;padding:18px 16px 32px;font-family:Nunito,system-ui,sans-serif;color:var(--cs-ink)} .cs-steps{height:6px;border-radius:3px;margin:16px 0 22px;background:linear-gradient(90deg,var(--cs-ink) 0 32%,transparent 32% 34%,var(--cs-ink) 34% 66%,transparent 66% 68%,var(--cs-ink) 68% 100%)} .cs-head{text-align:center;margin-bottom:14px} .cs-tick{width:64px;height:64px;border-radius:50%;background:var(--cs-card);box-shadow:var(--cs-shadow);display:flex;align-items:center;justify-content:center;margin:0 auto 12px} .cs-tick svg{width:32px;height:32px} .cs-tick{animation:cs-pop .5s cubic-bezier(.16,1,.3,1) both}.cs-tick path{stroke-dasharray:24;stroke-dashoffset:24;animation:cs-draw .45s .15s cubic-bezier(.16,1,.3,1) forwards} @keyframes cs-pop{from{transform:scale(.6);opacity:.4}to{transform:scale(1);opacity:1}}@keyframes cs-draw{to{stroke-dashoffset:0}} @media (prefers-reduced-motion:reduce){.cs-tick,.cs-tick path{animation:none;stroke-dashoffset:0}} .cs h1{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0} .cs-sub{font-size:16px;color:var(--cs-ink2);margin:6px 0 0} .cs-card{background:var(--cs-card);border-radius:22px;padding:16px;margin-bottom:10px;box-shadow:var(--cs-shadow)} .cs-person{display:flex;align-items:center;gap:14px} .cs-avatar{width:52px;height:52px;border-radius:50%;background:var(--cs-sel-bg);color:var(--cs-sel-fg);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none} .cs-name{font-weight:800;font-size:19px;overflow-wrap:anywhere} .cs-meta{color:var(--cs-ink2);font-size:15px;margin-top:2px;overflow-wrap:anywhere} .cs-pill{display:inline-flex;margin:8px 6px 0 0;padding:4px 12px;border-radius:14px;background:var(--cs-well);font-size:13px;font-weight:700} .cs-q{font-size:16px;font-weight:700;margin:0 0 10px} .cs-did{list-style:none;padding:0;margin:0} .cs-did li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:16px;line-height:1.4;border-top:1px solid var(--cs-divider)} .cs-did li:first-child{border-top:0;padding-top:0} .cs-did svg{flex:none;width:20px;height:20px;margin-top:1px} .cs-did small{display:block;color:var(--cs-hint);font-size:14px;overflow-wrap:anywhere} .cs-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;border-radius:29px;background:var(--cs-action);color:var(--cs-on-action);font-size:20px;font-weight:800;text-decoration:none;box-shadow:var(--cs-btn-shadow);box-sizing:border-box;transition:background-color .15s} .cs-btn:hover{background:var(--cs-action-press)} .cs-btn.cs-quiet{background:transparent;color:var(--cs-ink);box-shadow:none;border:2px solid var(--cs-ink);min-height:52px;font-size:17px;margin-top:10px} .cs-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px}\", \"dark\": \"@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');:root{--cs-ground:#F6EFE7;--cs-card:#FFFFFF;--cs-well:#FBF6F0;--cs-line:#E4D6C8;--cs-ink:#2A2420;--cs-ink2:#5E5249;--cs-hint:#736457;--cs-action:#E2552D;--cs-action-press:#C8461F;--cs-notice:#FFF4E0;--cs-notice-line:#F0D9A8;--cs-match:#EEF3EC;--cs-match-line:#C9D9C4;--cs-sel-bg:#2A2420;--cs-sel-fg:#FFFFFF;--cs-error:#B3261E;--cs-on-action:#FFFFFF;--cs-select:#F7C9B8;--cs-select-fg:#2A2420;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A2420' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#F1E8DE;--cs-shadow:0 4px 14px rgba(80,50,20,.08);--cs-btn-shadow:0 6px 16px rgba(226,85,45,.28);--sw-l-bg:#2A2420;--sw-l-fg:#FFFFFF;--sw-d-bg:transparent;--sw-d-fg:#5E5249;color-scheme:light;}:root{--cs-ground:#1A1512;--cs-card:#26201C;--cs-well:#332B26;--cs-line:#4A3F38;--cs-ink:#F4ECE3;--cs-ink2:#D2C6BA;--cs-hint:#AE9F92;--cs-action:#F0653C;--cs-action-press:#D9552E;--cs-notice:#3A2E17;--cs-notice-line:#5E4B25;--cs-match:#1F2B1E;--cs-match-line:#3A5233;--cs-sel-bg:#F4ECE3;--cs-sel-fg:#1A1512;--cs-error:#FF8A7A;--cs-on-action:#1A1512;--cs-select:#7A3A22;--cs-select-fg:#F4ECE3;--cs-cam:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E\\\");--cs-tick:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4ECE3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\");--cs-divider:#3A322C;--cs-shadow:0 4px 14px rgba(0,0,0,.35);--cs-btn-shadow:0 6px 16px rgba(0,0,0,.4);--sw-l-bg:transparent;--sw-l-fg:#D2C6BA;--sw-d-bg:#F4ECE3;--sw-d-fg:#1A1512;color-scheme:dark;} :root{--cs-tick-m:url(\\\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\\\")} html,body{background:var(--cs-ground)!important;color:var(--cs-ink);font-family:Nunito,system-ui,sans-serif!important} ::selection{background:var(--cs-select);color:var(--cs-select-fg)} .container{width:min(430px,100%)!important;padding:18px 16px 32px!important;text-align:left!important;min-height:100vh;border:0!important;box-shadow:none!important} .card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0!important} form.card{position:relative!important} .form-header h1{font-size:30px!important;font-weight:800!important;color:var(--cs-ink)!important;letter-spacing:-.01em;line-height:1.1!important} .form-header p{color:var(--cs-ink2)!important;font-size:16px!important;padding-top:6px!important;line-height:1.4} .inputs-wrapper{padding:14px 0 10px!important;display:grid!important;grid-template-columns:1fr 1fr;gap:10px} .inputs-wrapper>*{grid-column:1/-1;min-width:0} form label{color:var(--cs-ink)!important;font-size:16px!important;font-weight:700!important;padding-bottom:8px!important;font-family:inherit} label.form-required::after{content:\\\"\\\"!important} form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important} form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none} textarea.form-input{min-height:96px;line-height:1.45;resize:vertical} ::placeholder{color:var(--cs-hint)!important;opacity:1!important} .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important} .error-hidden.error-show{display:block!important;visibility:visible} #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s} #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important} #submit-btn:active{transform:scale(.98)} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn{font-size:0!important} form:has(.clear-button[style*=\\\"inline-block\\\"]) #submit-btn::after{content:\\\"Read card\\\";font-size:20px} #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px} #submit-btn:disabled{background:var(--cs-line)!important;color:var(--cs-ink2)!important;box-shadow:none} #submit-btn span svg{fill:var(--cs-on-action)!important} .multiselect-option:active label{transform:scale(.97)} .multiselect-option label{transition:background-color .15s,color .15s,transform .15s cubic-bezier(.16,1,.3,1)!important} .multiselect{display:flex!important;flex-wrap:wrap;gap:8px;padding:0!important} .multiselect-option{padding:0!important;position:relative;display:block!important} .multiselect-option input{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0;opacity:0;cursor:pointer;z-index:1} .multiselect-option label{padding:0 16px!important;min-height:44px;display:flex!important;align-items:center;border-radius:22px;background:var(--cs-well);color:var(--cs-ink)!important;font-weight:600!important;font-size:15px!important;transition:background-color .15s,color .15s} .multiselect-option input:checked+label{background:var(--cs-sel-bg)!important;color:var(--cs-sel-fg)!important} .multiselect-option input:focus-visible+label{outline:3px solid var(--cs-action);outline-offset:2px} .multiselect:not([data-radio-select]) .multiselect-option input:checked+label::before{content:'';width:15px;height:15px;margin-right:6px;background:currentColor;-webkit-mask:var(--cs-tick-m) center/contain no-repeat;mask:var(--cs-tick-m) center/contain no-repeat} div.html{color:var(--cs-ink)!important;font-size:16px!important} div.html a{color:var(--cs-ink)!important} body{display:block!important;margin:0} .cs{max-width:430px;margin:0 auto;padding:18px 16px 32px;font-family:Nunito,system-ui,sans-serif;color:var(--cs-ink)} .cs-steps{height:6px;border-radius:3px;margin:16px 0 22px;background:linear-gradient(90deg,var(--cs-ink) 0 32%,transparent 32% 34%,var(--cs-ink) 34% 66%,transparent 66% 68%,var(--cs-ink) 68% 100%)} .cs-head{text-align:center;margin-bottom:14px} .cs-tick{width:64px;height:64px;border-radius:50%;background:var(--cs-card);box-shadow:var(--cs-shadow);display:flex;align-items:center;justify-content:center;margin:0 auto 12px} .cs-tick svg{width:32px;height:32px} .cs-tick{animation:cs-pop .5s cubic-bezier(.16,1,.3,1) both}.cs-tick path{stroke-dasharray:24;stroke-dashoffset:24;animation:cs-draw .45s .15s cubic-bezier(.16,1,.3,1) forwards} @keyframes cs-pop{from{transform:scale(.6);opacity:.4}to{transform:scale(1);opacity:1}}@keyframes cs-draw{to{stroke-dashoffset:0}} @media (prefers-reduced-motion:reduce){.cs-tick,.cs-tick path{animation:none;stroke-dashoffset:0}} .cs h1{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0} .cs-sub{font-size:16px;color:var(--cs-ink2);margin:6px 0 0} .cs-card{background:var(--cs-card);border-radius:22px;padding:16px;margin-bottom:10px;box-shadow:var(--cs-shadow)} .cs-person{display:flex;align-items:center;gap:14px} .cs-avatar{width:52px;height:52px;border-radius:50%;background:var(--cs-sel-bg);color:var(--cs-sel-fg);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none} .cs-name{font-weight:800;font-size:19px;overflow-wrap:anywhere} .cs-meta{color:var(--cs-ink2);font-size:15px;margin-top:2px;overflow-wrap:anywhere} .cs-pill{display:inline-flex;margin:8px 6px 0 0;padding:4px 12px;border-radius:14px;background:var(--cs-well);font-size:13px;font-weight:700} .cs-q{font-size:16px;font-weight:700;margin:0 0 10px} .cs-did{list-style:none;padding:0;margin:0} .cs-did li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:16px;line-height:1.4;border-top:1px solid var(--cs-divider)} .cs-did li:first-child{border-top:0;padding-top:0} .cs-did svg{flex:none;width:20px;height:20px;margin-top:1px} .cs-did small{display:block;color:var(--cs-hint);font-size:14px;overflow-wrap:anywhere} .cs-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;border-radius:29px;background:var(--cs-action);color:var(--cs-on-action);font-size:20px;font-weight:800;text-decoration:none;box-shadow:var(--cs-btn-shadow);box-sizing:border-box;transition:background-color .15s} .cs-btn:hover{background:var(--cs-action-press)} .cs-btn.cs-quiet{background:transparent;color:var(--cs-ink);box-shadow:none;border:2px solid var(--cs-ink);min-height:52px;font-size:17px;margin-top:10px} .cs-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px}\"}};\nconst esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst both = t.sides.includes('front') && t.sides.includes('back');\nconst titles = { ok: both ? 'Read from front and back' : 'Claude read the card', nophoto: 'No photo',\n  notphoto: \"That file wasn't a photo\", unreadable: \"Couldn't read the photo\", error: 'Reading the card failed' };\nconst msgs = {\n  ok: \"Check each box and fix anything that's wrong. Empty boxes weren't on the card.\",\n  nophoto: 'Type the details below.',\n  notphoto: 'Type the details below, or go back and take a photo of the card.',\n  unreadable: 'It was blurry or not a card. Type the details below, or go back and retake it.',\n  error: 'Type the details below, or go back and try again.',\n};\nconst fields = [{ fieldType: 'html', elementName: 'status', html: `<div><h4>${esc(titles[t.readStatus])}</h4><p>${esc(msgs[t.readStatus])}</p></div>` }];\nconst personLabel = p => {\n  const n = `${p.name?.firstName ?? ''} ${p.name?.lastName ?? ''}`.trim() || '(no name)';\n  return `Update ${n} (${p.emails?.primaryEmail || 'no email'})`;\n};\nif (people.length || companies.length) {\n  let h = '<div><h5>Already in Twenty</h5>';\n  if (people.length) h += `<p>${people.map(p => esc(personLabel(p).replace(/^Update /, ''))).join('; ')}. Choose below: update that record (fills empty boxes only) or create a new person.</p>`;\n  if (companies.length) h += `<p>Company: ${companies.map(c => esc(c.name)).join('; ')}. Keep the Company box spelled the same to link to it.</p>`;\n  fields.push({ fieldType: 'html', elementName: 'match', html: h + '</div>' });\n}\nconst personOptions = people.map(personLabel).concat(['Create a new person']);\nif (people.length) fields.push({ fieldLabel: 'Save as', fieldName: 'saveAs', fieldType: 'radio', requiredField: true,\n  fieldOptions: { values: personOptions.map(o => ({ option: o })) }, defaultValue: personOptions[0] });\nconst note = [form.metAt ? `Met at: ${form.metAt}` : '', d.other].filter(Boolean).join('\\n');\nconst f = (label, name, value, type = 'text', placeholder = '') => {\n  if (!value && t.readStatus === 'ok') placeholder = 'Not on the card';\n  return { fieldLabel: label, fieldName: name, fieldType: type, defaultValue: value ?? '', ...(placeholder ? { placeholder } : {}) };\n};\nconst h3 = (name, text) => ({ fieldType: 'html', elementName: name, html: `<h3>${text}</h3>` });\nfields.push(\n  h3('gName', 'Name'), f('First name', 'firstName', d.firstName), f('Last name', 'lastName', d.lastName),\n  h3('gWork', 'Work'), f('Job title', 'jobTitle', d.jobTitle),\n  f('Company', 'company', companies.length && d.company && companies[0].name.toLowerCase() === d.company.toLowerCase() ? companies[0].name : d.company),\n  h3('gContact', 'Contact'), f('Email', 'email', d.email, 'text', 'name@example.com'), f('Second email', 'email2', d.email2),\n  f('Phone', 'phone', d.phone, 'text', '+1 212 555 0100'), f('Second phone', 'phone2', d.phone2, 'text', '+1 917 555 0100'),\n  h3('gOnline', 'Online'), f('Website', 'website', d.website), f('LinkedIn', 'linkedin', d.linkedin),\n  h3('gAddress', 'Address'), f('Street', 'street', d.street), f('City', 'city', d.city), f('State / region', 'state', d.state),\n  f('Postcode', 'postcode', d.postcode), f('Country', 'country', d.country),\n  h3('gNote', 'Note'), f('Anything else', 'note', note, 'textarea'),\n  // Only a real submit carries action=Save; a page left open times out to \"Nothing saved\".\n  { fieldLabel: 'action', fieldName: 'action', fieldType: 'hiddenField', fieldValue: 'Save' },\n  { fieldType: 'html', elementName: 'cancel', html: `<p><a href=\"https://n8n.example.com/form/card-scan${themeQ}\">Cancel, save nothing</a></p>` },\n);\nconst pair = ['firstName', 'lastName'].map(n => fields.findIndex(x => x.fieldName === n));\nconst reviewCss = CSS.review[theme] + `.inputs-wrapper>div:has(#field-${pair[0]}),.inputs-wrapper>div:has(#field-${pair[1]}){grid-column:auto}`;\nreturn [{ json: { reviewFields: fields, people, companies, personOptions, theme, themeQ,\n                  css: { review: reviewCss, saved: CSS.saved[theme] } } }];"
+      }
+    },
+    {
+      "id": "76557f89-187e-543b-8973-cb54e5436d42",
+      "name": "Review page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2420,
+        300
+      ],
+      "parameters": {
+        "operation": "page",
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.reviewFields) }}",
+        "options": {
+          "formTitle": "Check the details",
+          "formDescription": "Fix anything that's wrong, then save.",
+          "buttonLabel": "Save to Twenty",
+          "customCss": "={{ $json.css.review }}"
+        },
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 24,
+        "resumeUnit": "hours"
+      },
+      "webhookId": "c3dfa269-35a2-599e-a60c-8e9d3c47a8c9"
+    },
+    {
+      "id": "1a1ee1a1-6d6d-5a28-bd66-dec02c58fad6",
+      "name": "Save?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d7afba66-9814-55b7-815f-8a6ad7e4ce03",
+              "leftValue": "={{ [].concat($json.action ?? []).includes('Save') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "b4142310-9fb1-5263-9979-ca69981c05c5",
+      "name": "Nothing saved",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2860,
+        300
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 10,
+        "resumeUnit": "minutes",
+        "responseText": "=<style>{{ $(\"Prepare review\").first().json.css.saved }}</style><main class=\"cs\"><div class=\"cs-steps\"></div><div class=\"cs-head\"><h1>Nothing saved</h1><p class=\"cs-sub\">Nothing was written to Twenty.</p></div><a class=\"cs-btn\" href=\"https://n8n.example.com/form/card-scan{{ $('Prepare review').first().json.themeQ }}\">Scan a card</a></main>"
+      },
+      "webhookId": "cda6368c-df9f-54f9-9512-1721ff6ca367"
+    },
+    {
+      "id": "5c74dd67-a156-5efd-877c-2f39fbc639ee",
+      "name": "Plan the save",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const r = $('Review page').first().json;\nconst prep = $('Prepare review').first().json;\nconst form = $('Card scan form').first().json;\nconst s = v => (typeof v === 'string' ? v.trim() : '');\nconst PF = {\"tags\": {\"field\": \"tags\", \"label\": \"Tags\", \"options\": [{\"label\": \"Work\", \"value\": \"WORK\"}, {\"label\": \"Event\", \"value\": \"EVENT\"}, {\"label\": \"Partner\", \"value\": \"PARTNER\"}, {\"label\": \"Other\", \"value\": \"OTHER\"}]}, \"website\": null, \"address\": null, \"source\": null, \"addedBy\": null};  // optional custom Person fields (null = not used)\nconst TAG = PF.tags ? Object.fromEntries(PF.tags.options.map(o => [o.label, o.value])) : {};\nconst chosen = PF.tags ? [].concat(form[PF.tags.field] || []).map(v => TAG[v]).filter(Boolean) : [];\nconst phone = v => {\n  v = s(v); if (!v) return null;\n  const m = v.match(/^\\+(\\d{1,3})[\\s-]*(.*)$/);\n  const calling = m ? '+' + m[1] : '+1';\n  const number = (m ? m[2] : v).replace(/\\D/g, '').replace(calling === '+1' ? /^1(?=\\d{10}$)/ : /^$/, '');\n  const cc = { '+1': 'US', '+44': 'GB', '+33': 'FR', '+49': 'DE', '+61': 'AU', '+353': 'IE', '+91': 'IN' }[calling] || '';\n  return number ? { number, callingCode: calling, countryCode: cc } : null;\n};\nconst url = v => { v = s(v); return v ? v.replace(/^(?!https?:\\/\\/)/i, 'https://') : ''; };\nconst bare = v => s(v).replace(/^https?:\\/\\//i, '').replace(/^www\\./i, '').replace(/\\/.*$/, '').toLowerCase();\nconst emails = [s(r.email).toLowerCase(), s(r.email2).toLowerCase()].filter(Boolean);\nconst phones = [phone(r.phone), phone(r.phone2)].filter(Boolean);\nconst addr = { addressStreet1: s(r.street), addressCity: s(r.city), addressState: s(r.state),\n               addressPostcode: s(r.postcode), addressCountry: s(r.country) };\n\n// Which person?\nconst idx = prep.personOptions.indexOf([].concat(r.saveAs ?? [])[0]);\nconst existing = idx >= 0 && idx < prep.people.length ? prep.people[idx] : null;\n\n// Which company? Exact (case-insensitive) name match to a found company, else create one.\nconst cname = s(r.company);\nconst match = prep.companies.find(c => (c.name || '').toLowerCase() === cname.toLowerCase());\nconst needCompany = !!cname && (!existing || !existing.companyId);\nconst createCompany = needCompany && !match;\nconst companyId = needCompany && match ? match.id : null;\nconst domain = bare(r.website) || (emails[0] && !/@(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|me|aol|msn)\\./.test(emails[0]) ? emails[0].split('@')[1] : '');\nconst companyBody = { name: cname, ...(domain ? { domainName: { primaryLinkUrl: domain } } : {}) };\n\nlet personBody, mode, personId = null;\nif (!existing) {\n  mode = 'create';\n  personBody = {\n    name: { firstName: s(r.firstName), lastName: s(r.lastName) },\n    jobTitle: s(r.jobTitle),\n    emails: { primaryEmail: emails[0] || '', additionalEmails: emails.slice(1) },\n    phones: phones.length ? { primaryPhoneNumber: phones[0].number, primaryPhoneCallingCode: phones[0].callingCode,\n      primaryPhoneCountryCode: phones[0].countryCode, additionalPhones: phones.slice(1) } : undefined,\n    ...(PF.website && r.website ? { [PF.website]: { primaryLinkUrl: bare(r.website) } } : {}),\n    linkedinLink: r.linkedin ? { primaryLinkUrl: url(r.linkedin) } : undefined,\n    ...(PF.address && Object.values(addr).some(Boolean) ? { [PF.address]: addr } : {}),\n    ...(PF.tags ? { [PF.tags.field]: chosen } : {}),\n    ...(PF.source ? { [PF.source.field]: PF.source.value } : {}),\n    ...(PF.addedBy ? { [PF.addedBy.field]: PF.addedBy.value } : {}),\n  };\n} else {\n  // Fill empty fields only; never overwrite. New emails/phones are added as extras.\n  mode = 'update'; personId = existing.id;\n  const e = existing; personBody = {};\n  const nm = e.name || {};\n  if (!s(nm.firstName) && s(r.firstName) || !s(nm.lastName) && s(r.lastName))\n    personBody.name = { firstName: s(nm.firstName) || s(r.firstName), lastName: s(nm.lastName) || s(r.lastName) };\n  if (!s(e.jobTitle) && s(r.jobTitle)) personBody.jobTitle = s(r.jobTitle);\n  const have = [s(e.emails?.primaryEmail).toLowerCase(), ...(e.emails?.additionalEmails || []).map(x => s(x).toLowerCase())].filter(Boolean);\n  const newE = emails.filter(x => !have.includes(x));\n  if (newE.length) personBody.emails = have.length\n    ? { primaryEmail: e.emails.primaryEmail, additionalEmails: [...(e.emails.additionalEmails || []), ...newE] }\n    : { primaryEmail: newE[0], additionalEmails: newE.slice(1) };\n  const digits = [s(e.phones?.primaryPhoneNumber), ...(e.phones?.additionalPhones || []).map(p => s(p.number))].map(x => x.replace(/\\D/g, '')).filter(Boolean);\n  const newP = phones.filter(p => !digits.includes(p.number));\n  if (newP.length) personBody.phones = digits.length\n    ? { ...e.phones, additionalPhones: [...(e.phones.additionalPhones || []), ...newP] }\n    : { primaryPhoneNumber: newP[0].number, primaryPhoneCallingCode: newP[0].callingCode,\n        primaryPhoneCountryCode: newP[0].countryCode, additionalPhones: newP.slice(1) };\n  if (PF.website && !s(e[PF.website]?.primaryLinkUrl) && s(r.website)) personBody[PF.website] = { primaryLinkUrl: bare(r.website) };\n  if (!s(e.linkedinLink?.primaryLinkUrl) && s(r.linkedin)) personBody.linkedinLink = { primaryLinkUrl: url(r.linkedin) };\n  const a = (PF.address && e[PF.address]) || {};\n  if (PF.address && !s(a.addressStreet1) && !s(a.addressCity) && Object.values(addr).some(Boolean)) personBody[PF.address] = addr;\n  if (PF.tags) personBody[PF.tags.field] = [...new Set([...(e[PF.tags.field] || []), ...chosen])];\n  if (PF.source && !s(e[PF.source.field])) personBody[PF.source.field] = PF.source.value;\n}\nfor (const k of Object.keys(personBody)) if (personBody[k] === undefined) delete personBody[k];\n\nconst today = $now.toFormat('d LLL yyyy');\nconst who = `${s(r.firstName)} ${s(r.lastName)}`.trim() || cname || 'contact';\n// With no website/address field configured, those details are kept in the note instead.\nconst extra = [!PF.website && s(r.website) ? `Website: ${s(r.website)}` : '',\n  !PF.address && Object.values(addr).some(Boolean) ? `Address: ${Object.values(addr).filter(Boolean).join(', ')}` : ''];\nconst lines = [s(r.note), ...extra, `Added from a business card on ${today}.`].filter(Boolean);\nreturn [{ json: {\n  mode, personId, personBody, createCompany, companyBody, companyId,\n  noteTitle: form.metAt ? `Met at ${s(form.metAt)}` : `Business card - ${today}`,\n  noteMarkdown: lines.join('\\n\\n'),\n  // Twenty's note editor reads BlockNote JSON; markdown alone opens as a blank note.\n  noteBlocknote: JSON.stringify(lines.flatMap(l => l.split('\\n')).map(text => ({\n    id: ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16)),\n    type: 'paragraph', props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },\n    content: text ? [{ type: 'text', text, styles: {} }] : [], children: [] }))),\n  keepCard: [].concat(form.keepCard ?? []).includes('Yes') && $('Build Claude request').isExecuted,\n  who,\n} }];"
+      }
+    },
+    {
+      "id": "1a1a6352-8cc3-5dd9-8bf5-a682fb744346",
+      "name": "New company?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "13f18917-9a8a-5747-a2c2-cbdf55fc9c82",
+              "leftValue": "={{ $json.createCompany }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "76ffe44a-091f-5b29-ad5b-f129987c6bd8",
+      "name": "Create company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/rest/companies",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Plan the save').first().json.companyBody) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "01f52158-6425-514a-8a90-34cb67d12f3d",
+      "name": "Add company to person",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const plan = $('Plan the save').first().json;\nconst created = $('Create company').isExecuted ? Object.values($('Create company').first().json.data)[0] : null;\nconst companyId = created ? created.id : plan.companyId;\nconst body = { ...plan.personBody, ...(companyId ? { companyId } : {}) };\nreturn [{ json: { ...plan, body, companyId, companyCreated: !!created } }];"
+      }
+    },
+    {
+      "id": "d271efa3-eb2d-51e8-ab7e-c0d881919b35",
+      "name": "Existing person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3960,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0c50a458-cfb3-50b2-ba9f-ffaf73c1a9fb",
+              "leftValue": "={{ $json.mode === 'update' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "625d2cac-6f19-58c7-a5fd-6fa570d24f43",
+      "name": "Update person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4180,
+        300
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://twenty-server:3000/rest/people/{{ $json.personId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "d7de4772-300e-5131-a36c-142f07c96067",
+      "name": "Create person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4400,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/rest/people",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "c9e0a8b0-64f1-51ec-8ce7-7e50f4e6e778",
+      "name": "Person saved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4620,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const plan = $('Add company to person').first().json;\nconst node = $('Update person').isExecuted ? 'Update person' : 'Create person';\nconst rec = Object.values($(node).first().json.data)[0];\nreturn [{ json: { ...plan, personId: rec.id } }];"
+      }
+    },
+    {
+      "id": "c31f79fa-3e9a-5aac-a0e9-b4fc6265197d",
+      "name": "Set primary contact?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4840,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9a837c01-9e78-55f9-bca9-c67ab36e7004",
+              "leftValue": "={{ $json.companyCreated }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "bf5df69c-460c-568c-954a-d23450893088",
+      "name": "Set primary contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5060,
+        300
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://twenty-server:3000/rest/companies/{{ $json.companyId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ primaryContactId: $json.personId }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "adc9c0eb-53ce-59ee-bc4e-535e3c6319da",
+      "name": "Create note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5280,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/rest/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $('Person saved').first().json.noteTitle, bodyV2: { markdown: $('Person saved').first().json.noteMarkdown, blocknote: $('Person saved').first().json.noteBlocknote } }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "b3d218ac-4cd6-5d12-9670-c6cbb8a4d600",
+      "name": "Link note to person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5500,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/rest/noteTargets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ noteId: Object.values($json.data)[0].id, targetPersonId: $('Person saved').first().json.personId }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "183a6947-0c42-5b29-8bc5-b3975dec21fa",
+      "name": "Keep card photo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5720,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ac2bf9da-ca5e-5974-8490-620553d7aabb",
+              "leftValue": "={{ $('Person saved').first().json.keepCard }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "6e1b4b20-f4bb-501d-8a47-7588ed43e501",
+      "name": "Ready card file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5940,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// One item per kept photo; later steps pair items by index ($itemIndex).\nconst b = $('Build Claude request').first();\nconst p = $('Person saved').first().json;\nreturn b.json.photos.map(ph => ({\n  json: { size: ph.bytes, side: ph.side, mime: ph.mime, personId: p.personId,\n          filename: `business-card-${ph.side}-${p.personId.slice(0, 8)}.${ph.mime === 'image/png' ? 'png' : 'jpg'}` },\n  binary: { card: b.binary[ph.side] } }));"
+      }
+    },
+    {
+      "id": "ae374cf9-af3a-5325-9d17-68d3c0898ff8",
+      "name": "Start upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6160,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/metadata",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation($filename: String!, $size: Float!, $fileFolder: FileFolder!, $fieldMetadataId: String) { createFileUpload(filename: $filename, size: $size, fileFolder: $fileFolder, fieldMetadataId: $fieldMetadataId) { fileId uploadUrl contentType } }', variables: { filename: $json.filename, size: $json.size, fileFolder: 'FilesField', fieldMetadataId: 'PASTE-THE-ATTACHMENT-FILE-FIELD-ID' } }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "92d97bf3-68b3-5f7d-b7bb-dad360587926",
+      "name": "Upload target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6380,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Twenty hands back its public URL; n8n reaches the same path on its internal API URL.\nconst cards = $('Ready card file').all();\nreturn $input.all().map((it, i) => {\n  const t = it.json.data.createFileUpload;\n  const path = String(t.uploadUrl).replace(/^https?:\\/\\/[^/]+/i, '');\n  return { json: { ...cards[i].json, fileId: t.fileId, contentType: t.contentType, putUrl: 'http://twenty-server:3000' + path },\n           binary: cards[i].binary };\n});"
+      }
+    },
+    {
+      "id": "1a074f27-6217-51c1-b8e3-79d870e73724",
+      "name": "Send photo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6600,
+        300
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.putUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "={{ $json.contentType }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "card",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "1b37a645-6968-5678-b373-79528e115bae",
+      "name": "Finish upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6820,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/metadata",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: 'mutation($fileId: String!) { completeFileUpload(fileId: $fileId) { id } }', variables: { fileId: $('Upload target').all()[$itemIndex].json.fileId } }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "dc028f4c-de31-565d-973a-5d68bad23bbe",
+      "name": "Attach to person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        7040,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/rest/attachments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Upload target').all()[$itemIndex].json.filename, file: [{ fileId: $('Upload target').all()[$itemIndex].json.fileId, label: 'Business card (' + $('Upload target').all()[$itemIndex].json.side + ')' }], targetPersonId: $('Upload target').all()[$itemIndex].json.personId }) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "f15cf28b-c3e9-5ac0-adbd-57cb260e77cd",
+      "name": "Saved summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7260,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Builds the custom Saved page: who was saved and exactly what happened.\nconst p = $('Person saved').first().json;\nconst plan = $('Plan the save').first().json;\nconst r = $('Review page').first().json;\nconst prep = $('Prepare review').first().json;\nconst form = $('Card scan form').first().json;\nconst ICON = {\"person\": \"<circle cx=\\\"12\\\" cy=\\\"8\\\" r=\\\"4\\\"/><path d=\\\"M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8\\\"/>\", \"company\": \"<path d=\\\"M4 21V5l8-2v18M12 9h8v12M7 9h2M7 13h2M15 13h2M15 17h2\\\"/>\", \"note\": \"<path d=\\\"M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5\\\"/>\", \"photo\": \"<rect x=\\\"3\\\" y=\\\"6\\\" width=\\\"18\\\" height=\\\"13\\\" rx=\\\"2\\\"/><circle cx=\\\"12\\\" cy=\\\"12.5\\\" r=\\\"3.2\\\"/>\", \"nophoto\": \"<rect x=\\\"3\\\" y=\\\"6\\\" width=\\\"18\\\" height=\\\"13\\\" rx=\\\"2\\\"/><path d=\\\"M3 6l18 13\\\"/>\"};\nconst esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst icon = (k, muted) => `<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"${muted ? 'var(--cs-hint)' : 'currentColor'}\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">${ICON[k]}</svg>`;\nconst s = v => (typeof v === 'string' ? v.trim() : '');\nconst did = [];\nconst PF = {\"tags\": {\"field\": \"tags\", \"label\": \"Tags\", \"options\": [{\"label\": \"Work\", \"value\": \"WORK\"}, {\"label\": \"Event\", \"value\": \"EVENT\"}, {\"label\": \"Partner\", \"value\": \"PARTNER\"}, {\"label\": \"Other\", \"value\": \"OTHER\"}]}, \"website\": null, \"address\": null, \"source\": null, \"addedBy\": null};\nconst LABEL = { name: 'name', jobTitle: 'job title', emails: 'email', phones: 'phone', linkedinLink: 'LinkedIn',\n                ...(PF.website ? { [PF.website]: 'website' } : {}), ...(PF.address ? { [PF.address]: 'address' } : {}) };\nif (plan.mode === 'create') did.push(['person', `Created ${esc(p.who)}`, 'New person in Twenty']);\nelse {\n  const filled = Object.keys(plan.personBody).map(k => LABEL[k]).filter(Boolean);\n  did.push(['person', `Updated ${esc(p.who)}`, filled.length ? `Filled in: ${filled.join(', ')}` : (PF.tags ? `Nothing new to fill in; ${PF.tags.label} kept up to date` : 'Nothing new to fill in')]);\n}\nconst cname = s(r.company);\nif (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, 'New company, with this person as main contact']);\nelse if (plan.companyId) did.push(['company', `Linked to ${esc(cname)}`, 'Company already in Twenty']);\ndid.push(['note', 'Note added', esc(plan.noteTitle)]);\nconst photos = $('Attach to person').isExecuted ? $('Attach to person').all().length : 0;\nconst taken = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.length : 0;\nif (photos) did.push(['photo', `${photos === 2 ? 'Front and back photos' : 'Card photo'} attached`, 'On the Files tab']);\nelse if (taken) did.push(['nophoto', 'Card photos not kept', 'You chose No', true]);\nconst initials = (s(r.firstName)[0] || '') + (s(r.lastName)[0] || '') || (cname[0] || '?');\nconst meta = [s(r.jobTitle), cname].filter(Boolean).map(esc).join(' &middot; ');\nconst pills = (PF.tags ? [].concat(form[PF.tags.field] || []) : []).map(v => `<span class=\"cs-pill\">${esc(v)}</span>`).join('');\nconst html = `<main class=\"cs\"><div class=\"cs-steps\"></div>\n<div class=\"cs-head\"><div class=\"cs-tick\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></div>\n<h1>Saved to Twenty</h1><p class=\"cs-sub\">Here's exactly what changed.</p></div>\n<div class=\"cs-card\"><div class=\"cs-person\"><div class=\"cs-avatar\">${esc(initials.toUpperCase())}</div><div><div class=\"cs-name\">${esc(p.who)}</div>${meta ? `<div class=\"cs-meta\">${meta}</div>` : ''}${pills}</div></div></div>\n<div class=\"cs-card\"><p class=\"cs-q\">What happened</p><ul class=\"cs-did\">${did.map(([k, a, b, m]) => `<li>${icon(k, m)}<div>${a}<small>${b}</small></div></li>`).join('')}</ul></div>\n<a class=\"cs-btn\" href=\"https://twenty.example.com/object/person/${p.personId}\">Open in Twenty</a>\n<a class=\"cs-btn cs-quiet\" href=\"https://n8n.example.com/form/card-scan${prep.themeQ}\">Scan another card</a></main>`;\n// n8n ignores the CSS option on showText completion pages, so the style rides in the HTML.\nreturn [{ json: { html: `<style>${prep.css.saved}</style>` + html } }];"
+      }
+    },
+    {
+      "id": "22cbcdba-10f0-5035-8996-626ba0fa432d",
+      "name": "Saved",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        7480,
+        300
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 10,
+        "resumeUnit": "minutes",
+        "responseText": "={{ $json.html }}"
+      },
+      "webhookId": "385081c8-784e-5004-8f76-f7937630aaf8"
+    }
+  ],
+  "connections": {
+    "Card scan form": {
+      "main": [
+        [
+          {
+            "node": "Photo attached?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Photo attached?": {
+      "main": [
+        [
+          {
+            "node": "Split photos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tidy details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split photos": {
+      "main": [
+        [
+          {
+            "node": "Shrink photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shrink photo": {
+      "main": [
+        [
+          {
+            "node": "Build Claude request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Claude request": {
+      "main": [
+        [
+          {
+            "node": "Claude reads card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude reads card": {
+      "main": [
+        [
+          {
+            "node": "Tidy details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tidy details": {
+      "main": [
+        [
+          {
+            "node": "Find people",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find people": {
+      "main": [
+        [
+          {
+            "node": "Find companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find companies": {
+      "main": [
+        [
+          {
+            "node": "Prepare review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare review": {
+      "main": [
+        [
+          {
+            "node": "Review page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review page": {
+      "main": [
+        [
+          {
+            "node": "Save?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save?": {
+      "main": [
+        [
+          {
+            "node": "Plan the save",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the save": {
+      "main": [
+        [
+          {
+            "node": "New company?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New company?": {
+      "main": [
+        [
+          {
+            "node": "Create company",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add company to person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create company": {
+      "main": [
+        [
+          {
+            "node": "Add company to person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add company to person": {
+      "main": [
+        [
+          {
+            "node": "Existing person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existing person?": {
+      "main": [
+        [
+          {
+            "node": "Update person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update person": {
+      "main": [
+        [
+          {
+            "node": "Person saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create person": {
+      "main": [
+        [
+          {
+            "node": "Person saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person saved": {
+      "main": [
+        [
+          {
+            "node": "Set primary contact?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set primary contact?": {
+      "main": [
+        [
+          {
+            "node": "Set primary contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set primary contact": {
+      "main": [
+        [
+          {
+            "node": "Create note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create note": {
+      "main": [
+        [
+          {
+            "node": "Link note to person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link note to person": {
+      "main": [
+        [
+          {
+            "node": "Keep card photo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep card photo?": {
+      "main": [
+        [
+          {
+            "node": "Ready card file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Saved summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready card file": {
+      "main": [
+        [
+          {
+            "node": "Start upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start upload": {
+      "main": [
+        [
+          {
+            "node": "Upload target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload target": {
+      "main": [
+        [
+          {
+            "node": "Send photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send photo": {
+      "main": [
+        [
+          {
+            "node": "Finish upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish upload": {
+      "main": [
+        [
+          {
+            "node": "Attach to person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach to person": {
+      "main": [
+        [
+          {
+            "node": "Saved summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saved summary": {
+      "main": [
+        [
+          {
+            "node": "Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}
