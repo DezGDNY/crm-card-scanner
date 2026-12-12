@@ -59,6 +59,12 @@ label.form-required::after{content:""!important}
 form .form-input{background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 14px!important}
 form .form-input:focus{border-color:var(--cs-ink)!important;background:var(--cs-card)!important;outline:none}
 textarea.form-input{min-height:96px;line-height:1.45;resize:vertical}
+/* Dropdowns match the text boxes (n8n wraps each <select> in .select-input) */
+form .select-input{position:relative;background:var(--cs-well)!important;border:1.5px solid transparent!important;border-radius:14px!important;min-height:50px}
+form .select-input:focus-within{border-color:var(--cs-ink)!important;background:var(--cs-card)!important}
+form .select-input::after{content:"";position:absolute;right:19px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid var(--cs-ink);border-bottom:2px solid var(--cs-ink);transform:rotate(45deg);pointer-events:none}
+form select{-webkit-appearance:none;appearance:none;background:transparent!important;min-height:50px;font-size:16px!important;color:var(--cs-ink)!important;font-family:inherit!important;padding:12px 44px 12px 14px!important;cursor:pointer}
+form select option{background:var(--cs-card);color:var(--cs-ink)}
 ::placeholder{color:var(--cs-hint)!important;opacity:1!important}
 .error-hidden{display:none!important;color:var(--cs-error)!important;font-size:14px!important;padding:6px 0 0!important}
 .error-hidden.error-show{display:block!important;visibility:visible}
