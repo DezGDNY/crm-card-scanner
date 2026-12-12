@@ -37,7 +37,13 @@ In 3 days, In 1 week, In 2 weeks, or pick a date). Saving then also:
 - adds an **all-day Google Calendar event** for that day: marked free, **no guests** (so the contact is
   never emailed), with the next step, where you met and links back to the task and person in Twenty.
 
-Two small companion workflows keep it going:
+**Optional phone contacts.** *Add to my phone contacts?* (Yes / No) also saves the person to your
+**Google Contacts** (name, work, emails, phones, links, address, where you met, and a link to them in
+Twenty), so it appears in your phone's Contacts app. It is skipped when any of the card's emails or
+phone numbers is already in your contacts (phones are compared by their last 10 digits, so formatting
+doesn't matter). A Google problem never stops the Twenty save; the Saved page says what happened.
+
+Two small companion workflows keep follow-ups going:
 
 - **Calendar sync** (every 5 minutes): edit a task in Twenty and its event follows; delete the task and
   the event is deleted; mark it Done and the event stays (a record of when you last spoke). Tasks you
@@ -54,6 +60,7 @@ that URL as your home-screen shortcut.
 - **n8n** 2.x, self-hosted (built and tested on 2.49.8). The official Docker image includes the
   image library the *Edit Image* node needs.
 - **Twenty** with API access (tested on v2.65.0).
+- For phone contacts (optional): a **Google account** whose contacts sync to your phone.
 - For follow-ups (optional): a **Google Calendar** you can sign in to from n8n, and the
   [ntfy](https://ntfy.sh) app on your phone.
 - An **Anthropic API key**. The workflow uses `claude-opus-5-5`; change `model` in the config if you
@@ -133,7 +140,15 @@ Leave `followUp` out of `config.json` and the Check page has no follow-up fields
    | `googleCalendar` | The Google credential's id and name, from step 2 |
 
    Import and activate both job workflows as well.
-5. **Optional failure alerts.** Set `errorWorkflowId` to an n8n *error workflow* of your own (one that
+5. **Phone contacts (optional, works without follow-ups).** In the same Google Cloud project enable
+   the **Google People API**. In n8n create a **Google Contacts OAuth2 API** credential with the same
+   OAuth client, sign in with the account your phone syncs, and add to `config.json`:
+   ```json
+   "googleContacts": { "defaultYes": true, "credential": { "id": "…", "name": "Google Contacts card-scan" } }
+   ```
+   `defaultYes` pre-selects *Yes*. Rebuild and re-import `card-scan.workflow.json`. Leave
+   `googleContacts` out and the question isn't shown.
+6. **Optional failure alerts.** Set `errorWorkflowId` to an n8n *error workflow* of your own (one that
    starts with an *Error Trigger*) and every workflow here runs it when it fails. n8n only accepts an
    error workflow that is active.
 
@@ -149,10 +164,12 @@ Leave `followUp` out of `config.json` and the Check page has no follow-up fields
 - A review page left open saves nothing; it ends as "Nothing saved" after 24 hours.
 - **Follow-ups** put the contact's name, your next step and where you met into Google Calendar, and
   the morning push sends only a number. Calendar events have no guests, so nobody is ever emailed.
+- **Phone contacts** copy the details into your Google account. n8n reads your contact list only to
+  skip duplicates, and keeps none of it (successful runs aren't saved).
 
 ## How it's built
 
-`build_card_scan.py` generates the whole workflow (43 nodes with follow-ups) from code, so the workflow JSON is
+`build_card_scan.py` generates the whole workflow (48 nodes with follow-ups and phone contacts) from code, so the workflow JSON is
 never edited by hand: change the script or the config, rebuild, re-import. `card_scan_theme.py`
 holds all the CSS. n8n strips classes and scripts from form HTML, so the first two screens are
 styled purely from n8n's own markup; the Saved screen is custom HTML. `DESIGN.md` documents the
@@ -169,6 +186,9 @@ Things worth knowing if you change it:
   internal addresses by default (SSRF protection), and a poll needs no signing secret. Its time window
   only moves forward after every Calendar change succeeded, so a failed run is retried. New events use
   the task id as their event id, so a retried create can never make a duplicate.
+- The phone-contacts duplicate check reads your contact list (People API `connections`, up to 20,000)
+  instead of using Google's contact search, which lags minutes behind new contacts and didn't match
+  phone numbers written differently.
 - An n8n HTTP node's *Send Body* switch set by an expression is ignored, so the sync always sends a body.
 - Accepting `.pdf` alongside images is deliberate: when a file input accepts images only, newer
   Android Chrome shows a photo picker with no camera option.

@@ -54,5 +54,12 @@
       "id": "PASTE-CREDENTIAL-ID",
       "name": "Google Calendar follow-ups"
     }
+  },
+  "googleContacts": {
+    "defaultYes": true,
+    "credential": {
+      "id": "PASTE-CREDENTIAL-ID",
+      "name": "Google Contacts card-scan"
+    }
   }
 }

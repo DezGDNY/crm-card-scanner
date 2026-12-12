@@ -3,7 +3,7 @@
 Phone page: front/back photos + where met + tags + keep-card -> Claude reads the card ->
 Twenty duplicate check -> pre-filled review page -> create/update Company + Person,
 "Met at" note, optional card photo attachments, optional follow-up (Twenty task + Google Calendar
-event); light/dark theme (card_scan_theme.py) -> link to the record.
+event), optional copy in Google Contacts; light/dark theme (card_scan_theme.py) -> link to the record.
 
 Settings come from config.json next to this file (copy config.example.json to start);
 without it the example values are used. Output: card-scan.workflow.json next to this file
@@ -38,6 +38,8 @@ TAG_FIELD = PF["tags"]["field"] if PF["tags"] else None
 # Optional follow-up: a Twenty task (due date, assigned to you) + an all-day Google Calendar event.
 # null/absent = the Check page has no follow-up fields.
 FU = CFG.get("followUp")
+# Optional: also save the contact to Google Contacts (syncs to the phone's Contacts app).
+GC = CFG.get("googleContacts")
 FU_JS = json.dumps({k: FU[k] for k in ("assigneeMemberId", "calendarId", "timezone")} if FU else None)
 
 nodes, connections = [], {}
@@ -310,6 +312,9 @@ fields.push(
     { fieldLabel: 'Follow up', fieldName: 'followUp', fieldType: 'dropdown', defaultValue: 'No reminder',
       fieldOptions: { values: ['No reminder', 'Tomorrow', 'In 3 days', 'In 1 week', 'In 2 weeks', 'Pick a date'].map(o => ({ option: o })) } },
     { fieldLabel: 'Date, if you chose Pick a date', fieldName: 'followDate', fieldType: 'date' }] : []),
+  ...(CONTACTS ? [h3('gPhone', 'Phone contacts'),
+    { fieldLabel: 'Add to my phone contacts?', fieldName: 'addContact', fieldType: 'radio', requiredField: true,
+      fieldOptions: { values: [{ option: 'No' }, { option: 'Yes' }] }, defaultValue: 'CONTACT_DEFAULT' }] : []),
   // Only a real submit carries action=Save; a page left open times out to "Nothing saved".
   { fieldLabel: 'action', fieldName: 'action', fieldType: 'hiddenField', fieldValue: 'Save' },
   { fieldType: 'html', elementName: 'cancel', html: `<p><a href="FORM_URL${themeQ}">Cancel, save nothing</a></p>` },
@@ -319,7 +324,9 @@ const reviewCss = CSS.review[theme] + `.inputs-wrapper>div:has(#field-${pair[0]}
 return [{ json: { reviewFields: fields, people, companies, personOptions, theme, themeQ,
                   css: { review: reviewCss, saved: CSS.saved[theme] } } }];
 """.replace("CSSJSON", json.dumps({p: {m: theme_css(p, m) for m in ("auto", "light", "dark")} for p in ("review", "saved")}))
-   .replace("FORM_URL", FORM_URL).replace("FOLLOW ?", "true ?" if FU else "false ?"))
+   .replace("FORM_URL", FORM_URL).replace("FOLLOW ?", "true ?" if FU else "false ?")
+   .replace("CONTACTS ?", "true ?" if GC else "false ?")
+   .replace("CONTACT_DEFAULT", "Yes" if GC and GC.get("defaultYes") else "No"))
 
 node("Review page", "n8n-nodes-base.form", 2.5, {
     "operation": "page", "defineForm": "json",
@@ -456,8 +463,23 @@ if (FU) {
     };
   }
 }
+// Google Contacts copy (People API person); the Twenty link is added once the person is saved.
+const contact = CONTACTS_ON && [].concat(r.addContact ?? []).includes('Yes') ? {
+  body: {
+    names: [{ givenName: s(r.firstName), familyName: s(r.lastName) }],
+    ...(emails.length ? { emailAddresses: emails.map(value => ({ value })) } : {}),
+    ...(phones.length ? { phoneNumbers: phones.map(p => ({ value: `${p.callingCode} ${p.number}` })) } : {}),
+    ...(cname || s(r.jobTitle) ? { organizations: [{ name: cname, title: s(r.jobTitle) }] } : {}),
+    urls: [...(s(r.website) ? [{ value: url(r.website), type: 'Website' }] : []),
+           ...(s(r.linkedin) ? [{ value: url(r.linkedin), type: 'LinkedIn' }] : [])],
+    ...(Object.values(addr).some(Boolean) ? { addresses: [{ streetAddress: addr.addressStreet1, city: addr.addressCity,
+        region: addr.addressState, postalCode: addr.addressPostcode, country: addr.addressCountry }] } : {}),
+    biographies: [{ value: [form.metAt ? `Met at ${s(form.metAt)}.` : '', `Added from a business card on ${today}.`]
+      .filter(Boolean).join(' '), contentType: 'TEXT_PLAIN' }],
+  },
+} : null;
 return [{ json: {
-  mode, personId, personBody, createCompany, companyBody, companyId,
+  mode, personId, personBody, createCompany, companyBody, companyId, contact,
   noteTitle: form.metAt ? `Met at ${s(form.metAt)}` : `Business card - ${today}`,
   noteMarkdown: lines.join('\n\n'),
   noteBlocknote: blocks(lines),
@@ -465,7 +487,7 @@ return [{ json: {
   keepCard: [].concat(form.keepCard ?? []).includes('Yes') && $('Build Claude request').isExecuted,
   who,
 } }];
-""".replace("PFJSON", json.dumps(PF)).replace("FUJSON", FU_JS))
+""".replace("PFJSON", json.dumps(PF)).replace("FUJSON", FU_JS).replace("CONTACTS_ON", "true" if GC else "false"))
 
 if_true("New company?", "={{ $json.createCompany }}")
 twenty("Create company", "POST", f"{TWENTY}/rest/companies",
@@ -539,6 +561,51 @@ return [{ json: { taskId, hasDate: !!f.date, event: f.date ? {
     twenty("Save event id", "PATCH", f"={TWENTY}/rest/tasks/{{{{ $('Task saved').first().json.taskId }}}}",
            body_expr="={{ JSON.stringify({ calendarEventId: $('Add to calendar').first().json.id }) }}")
 
+# ---------------------------------------------------------------- 5c. optional Google Contacts copy
+if GC:
+    CRED_GC = {"googleContactsOAuth2Api": GC["credential"]}
+
+    def google_contacts(name, method, url, query=None, body_expr=None, **extra):
+        p = {"method": method, "url": url, "authentication": "predefinedCredentialType",
+             "nodeCredentialType": "googleContactsOAuth2Api",
+             "options": {"timeout": 30000, "response": {"response": {"neverError": True}}}}
+        if query:
+            p["sendQuery"] = True
+            p["queryParameters"] = {"parameters": [{"name": k, "value": v} for k, v in query]}
+        if body_expr:
+            p.update({"sendBody": True, "specifyBody": "json", "jsonBody": body_expr})
+        return node(name, "n8n-nodes-base.httpRequest", 4.2, p, credentials=CRED_GC,
+                    onError="continueRegularOutput", **extra)
+
+    if_true("Phone contact?", "={{ !!$('Plan the save').first().json.contact }}")
+    # Read the contact list itself (no search index: that lags minutes behind and ignores
+    # phone formatting); up to 20 pages of 1,000 contacts.
+    rd = google_contacts("Read Google contacts", "GET", "https://people.googleapis.com/v1/people/me/connections",
+                         query=[("personFields", "emailAddresses,phoneNumbers"), ("pageSize", "1000")])
+    next(n for n in nodes if n["name"] == rd)["parameters"]["options"]["pagination"] = {"pagination": {
+        "paginationMode": "updateAParameterInEachRequest",
+        "parameters": {"parameters": [{"type": "qs", "name": "pageToken", "value": "={{ $response.body.nextPageToken }}"}]},
+        "paginationCompleteWhen": "other", "completeExpression": "={{ !$response.body.nextPageToken }}",
+        "limitPagesFetched": True, "maxRequests": 20}}
+    code("Contact plan", r"""
+// Skip it when any of its emails or phones is already in Google Contacts; else add it, with a link to Twenty.
+const c = $('Plan the save').first().json.contact;
+const p = $('Person saved').first().json;
+const pages = $('Read Google contacts').all().map(i => i.json);
+const digits = v => String(v || '').replace(/\D/g, '').slice(-10);
+const mine = new Set([...(c.body.emailAddresses || []).map(e => 'e:' + e.value.toLowerCase()),
+  ...(c.body.phoneNumbers || []).map(n => digits(n.value)).filter(d => d.length >= 7).map(d => 'p:' + d)]);
+const found = pages.some(pg => (pg.connections || []).some(x =>
+  (x.emailAddresses || []).some(e => mine.has('e:' + String(e.value).toLowerCase())) ||
+  (x.phoneNumbers || []).some(n => mine.has('p:' + digits(n.canonicalForm || n.value)))));
+const res = { error: pages.find(pg => pg.error) };
+const body = { ...c.body, urls: [...c.body.urls, { value: `TWENTY_UI/object/person/${p.personId}`, type: 'Twenty CRM' }] };
+return [{ json: { found, searchFailed: !!res.error, body } }];
+""".replace("TWENTY_UI", TWENTY_UI))
+    if_true("New contact?", "={{ !$json.found && !$json.searchFailed }}")
+    google_contacts("Add to Google Contacts", "POST", "https://people.googleapis.com/v1/people:createContact",
+                    query=[("personFields", "names")], body_expr="={{ JSON.stringify($json.body) }}")
+
 if_true("Keep card photo?", "={{ $('Person saved').first().json.keepCard }}")
 
 # ---------------------------------------------------------------- 6. optional card photos (front, back)
@@ -590,6 +657,8 @@ ICON = {
     "nophoto": '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 6l18 13"/>',
     "task": '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     "calendar": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "contact": '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/>',
+    "nocontact": '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3M4 3l16 18"/>',
     "nocal": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M3 5l18 16"/>',
 }
 code("Saved summary", r"""
@@ -625,6 +694,13 @@ if (follow && $('Create task').isExecuted) {
   did.push(['task', 'Follow-up task added', follow.date ? `Due ${esc(follow.when)}, in your Twenty tasks` : 'No due date, in your Twenty tasks']);
   if ($('Save event id').isExecuted) did.push(['calendar', 'On your calendar', `All day ${esc(follow.when)}, marked free`]);
   else if (follow.date) did.push(['nocal', 'Calendar event not made yet', 'The task is saved; the event is retried every 5 minutes', true]);
+}
+if (plan.contact && $('Contact plan').isExecuted) {
+  const cp = $('Contact plan').first().json;
+  if (cp.found) did.push(['contact', 'Already in your phone contacts', 'Same email or phone found; nothing added']);
+  else if ($('Add to Google Contacts').isExecuted && $('Add to Google Contacts').first().json.resourceName)
+    did.push(['contact', 'Added to your phone contacts', 'Google Contacts; your phone syncs it']);
+  else did.push(['nocontact', 'Not added to phone contacts', 'Google sign-in in n8n may need renewing', true]);
 }
 const initials = (s(r.firstName)[0] || '') + (s(r.lastName)[0] || '') || (cname[0] || '?');
 const meta = [s(r.jobTitle), cname].filter(Boolean).map(esc).join(' &middot; ');
@@ -674,22 +750,31 @@ link("Set primary contact?", "Set primary contact", 0)
 link("Set primary contact?", "Create note", 1)
 link("Set primary contact", "Create note")
 link("Create note", "Link note to person")
+AFTER_NOTE = "Phone contact?" if GC else "Keep card photo?"
 if FU:
     link("Link note to person", "Follow-up?")
     link("Follow-up?", "Create task", 0)
-    link("Follow-up?", "Keep card photo?", 1)
+    link("Follow-up?", AFTER_NOTE, 1)
     link("Create task", "Task links")
     link("Task links", "Link task")
     link("Link task", "Task saved")
     link("Task saved", "On calendar?")
     link("On calendar?", "Add to calendar", 0)
-    link("On calendar?", "Keep card photo?", 1)
+    link("On calendar?", AFTER_NOTE, 1)
     link("Add to calendar", "Event made?")
     link("Event made?", "Save event id", 0)
-    link("Event made?", "Keep card photo?", 1)
-    link("Save event id", "Keep card photo?")
+    link("Event made?", AFTER_NOTE, 1)
+    link("Save event id", AFTER_NOTE)
 else:
-    link("Link note to person", "Keep card photo?")
+    link("Link note to person", AFTER_NOTE)
+if GC:
+    link("Phone contact?", "Read Google contacts", 0)
+    link("Phone contact?", "Keep card photo?", 1)
+    link("Read Google contacts", "Contact plan")
+    link("Contact plan", "New contact?")
+    link("New contact?", "Add to Google Contacts", 0)
+    link("New contact?", "Keep card photo?", 1)
+    link("Add to Google Contacts", "Keep card photo?")
 link("Keep card photo?", "Ready card file", 0)
 link("Keep card photo?", "Saved summary", 1)
 link("Ready card file", "Start upload")
