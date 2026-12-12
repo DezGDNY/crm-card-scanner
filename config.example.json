@@ -56,7 +56,7 @@
     }
   },
   "googleContacts": {
-    "defaultYes": true,
+    "defaultYes": false,
     "credential": {
       "id": "PASTE-CREDENTIAL-ID",
       "name": "Google Contacts card-scan"

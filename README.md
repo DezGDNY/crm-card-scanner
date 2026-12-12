@@ -25,6 +25,9 @@ like an app.
 3. **Check.** Everything is pre-filled and editable. If Twenty already has the person (same email,
    or same first + last name) you choose to **update** them (empty fields are filled; nothing is
    overwritten) or create a new person. A matching company is linked rather than duplicated.
+   After you press Save it looks again with what you typed, so a typed email that's already in
+   Twenty updates that person, and a company with the same name or website is linked, rather than
+   Twenty refusing a duplicate.
 4. **Save.** Creates or updates the Person, creates or links the Company (new companies get this
    person as main contact), adds a "Met at …" note, and attaches the card photos if you chose to.
 5. **Saved.** A summary of exactly what changed, with **Open in Twenty** and **Scan another card**.
@@ -37,7 +40,7 @@ In 3 days, In 1 week, In 2 weeks, or pick a date). Saving then also:
 - adds an **all-day Google Calendar event** for that day: marked free, **no guests** (so the contact is
   never emailed), with the next step, where you met and links back to the task and person in Twenty.
 
-**Optional phone contacts.** *Add to my phone contacts?* (Yes / No) also saves the person to your
+**Optional phone contacts.** *Add to my phone contacts?* (Yes / No, No by default) also saves the person to your
 **Google Contacts** (name, work, emails, phones, links, address, where you met, and a link to them in
 Twenty), so it appears in your phone's Contacts app. It is skipped when any of the card's emails or
 phone numbers is already in your contacts (phones are compared by their last 10 digits, so formatting
@@ -144,9 +147,9 @@ Leave `followUp` out of `config.json` and the Check page has no follow-up fields
    the **Google People API**. In n8n create a **Google Contacts OAuth2 API** credential with the same
    OAuth client, sign in with the account your phone syncs, and add to `config.json`:
    ```json
-   "googleContacts": { "defaultYes": true, "credential": { "id": "…", "name": "Google Contacts card-scan" } }
+   "googleContacts": { "defaultYes": false, "credential": { "id": "…", "name": "Google Contacts card-scan" } }
    ```
-   `defaultYes` pre-selects *Yes*. Rebuild and re-import `card-scan.workflow.json`. Leave
+   `defaultYes: true` pre-selects *Yes*. Rebuild and re-import `card-scan.workflow.json`. Leave
    `googleContacts` out and the question isn't shown.
 6. **Optional failure alerts.** Set `errorWorkflowId` to an n8n *error workflow* of your own (one that
    starts with an *Error Trigger*) and every workflow here runs it when it fails. n8n only accepts an
@@ -169,7 +172,7 @@ Leave `followUp` out of `config.json` and the Check page has no follow-up fields
 
 ## How it's built
 
-`build_card_scan.py` generates the whole workflow (48 nodes with follow-ups and phone contacts) from code, so the workflow JSON is
+`build_card_scan.py` generates the whole workflow (51 nodes with follow-ups and phone contacts) from code, so the workflow JSON is
 never edited by hand: change the script or the config, rebuild, re-import. `card_scan_theme.py`
 holds all the CSS. n8n strips classes and scripts from form HTML, so the first two screens are
 styled purely from n8n's own markup; the Saved screen is custom HTML. `DESIGN.md` documents the

@@ -347,6 +347,31 @@ node("Nothing saved", "n8n-nodes-base.form", 2.5, {
 }, webhookId=str(uuid.uuid5(uuid.NAMESPACE_URL, "card-scan/cancel")))
 
 # ---------------------------------------------------------------- 5. plan the writes
+# Look again with what was finally typed: the first lookup ran on the card (or on nothing, with no
+# photo), so a typed email or company already in Twenty would otherwise make a duplicate that
+# Twenty rejects (emails and company domains are unique).
+code("Check again", r"""
+const r = $('Review page').first().json;
+const s = v => (typeof v === 'string' ? v.trim() : '');
+const q = v => '"' + v.replace(/["\\]/g, '') + '"';
+const emails = [s(r.email), s(r.email2)].map(v => v.toLowerCase()).filter(Boolean);
+const FREE = ['gmail.com','googlemail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com',
+  'me.com','aol.com','proton.me','protonmail.com','msn.com','comcast.net','verizon.net'];
+let domain = s(r.website).replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0].toLowerCase();
+if (!domain && emails[0] && !FREE.includes(emails[0].split('@')[1])) domain = emails[0].split('@')[1];
+const p = emails.map(e => `emails.primaryEmail[ilike]:${q(e)}`);
+const c = [];
+if (domain) c.push(`domainName.primaryLinkUrl[ilike]:${q('%' + domain + '%')}`);
+if (s(r.company)) c.push(`name[ilike]:${q(s(r.company))}`);
+const either = (parts, none) => parts.length === 0 ? none : parts.length === 1 ? parts[0] : `or(${parts.join(',')})`;
+return [{ json: { domain, peopleFilter: either(p, 'emails.primaryEmail[eq]:"no-match@invalid"'),
+                  companyFilter: either(c, 'name[eq]:"__no_match__"') } }];
+""")
+twenty("People by typed email", "GET", f"{TWENTY}/rest/people",
+       query=[("filter", "={{ $('Check again').first().json.peopleFilter }}"), ("limit", "5")])
+twenty("Companies by typed details", "GET", f"{TWENTY}/rest/companies",
+       query=[("filter", "={{ $('Check again').first().json.companyFilter }}"), ("limit", "5")])
+
 code("Plan the save", r"""
 const r = $('Review page').first().json;
 const prep = $('Prepare review').first().json;
@@ -370,13 +395,24 @@ const phones = [phone(r.phone), phone(r.phone2)].filter(Boolean);
 const addr = { addressStreet1: s(r.street), addressCity: s(r.city), addressState: s(r.state),
                addressPostcode: s(r.postcode), addressCountry: s(r.country) };
 
-// Which person?
+// Which person? The one chosen on the Check page; else anyone who already has a typed email
+// (Twenty allows one person per email, so that person is updated: empty boxes filled only).
 const idx = prep.personOptions.indexOf([].concat(r.saveAs ?? [])[0]);
-const existing = idx >= 0 && idx < prep.people.length ? prep.people[idx] : null;
+const chosenPerson = idx >= 0 && idx < prep.people.length ? prep.people[idx] : null;
+const byEmail = ($('People by typed email').first().json.data || {}).people || [];
+const emailOwner = byEmail.find(x => [x.emails?.primaryEmail, ...(x.emails?.additionalEmails || [])]
+  .some(e => emails.includes(s(e).toLowerCase())));
+const existing = chosenPerson || emailOwner || null;
+const foundByEmail = !chosenPerson && !!emailOwner;
 
-// Which company? Exact (case-insensitive) name match to a found company, else create one.
+// Which company? Exact (case-insensitive) name match, or the same website domain, among the
+// companies found on the card or by the typed details; else create one.
 const cname = s(r.company);
-const match = prep.companies.find(c => (c.name || '').toLowerCase() === cname.toLowerCase());
+const again = ($('Companies by typed details').first().json.data || {}).companies || [];
+const pool = [...prep.companies, ...again];
+const typedDomain = $('Check again').first().json.domain;
+const match = pool.find(c => (c.name || '').toLowerCase() === cname.toLowerCase())
+  || (typedDomain ? pool.find(c => bare(c.domainName?.primaryLinkUrl) === typedDomain) : null);
 const needCompany = !!cname && (!existing || !existing.companyId);
 const createCompany = needCompany && !match;
 const companyId = needCompany && match ? match.id : null;
@@ -433,7 +469,9 @@ const blocks = lines => JSON.stringify(lines.flatMap(l => l.split('\n')).map(tex
   id: ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16)),
   type: 'paragraph', props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },
   content: text ? [{ type: 'text', text, styles: {} }] : [], children: [] })));
-const who = `${s(r.firstName)} ${s(r.lastName)}`.trim() || cname || 'contact';
+// An existing record keeps its own name (empty boxes are filled only), so show that name.
+const whoName = existing ? existing.name || {} : {};
+const who = `${s(whoName.firstName) || s(r.firstName)} ${s(whoName.lastName) || s(r.lastName)}`.trim() || cname || 'contact';
 // With no website/address field configured, those details are kept in the note instead.
 const extra = [!PF.website && s(r.website) ? `Website: ${s(r.website)}` : '',
   !PF.address && Object.values(addr).some(Boolean) ? `Address: ${Object.values(addr).filter(Boolean).join(', ')}` : ''];
@@ -479,7 +517,8 @@ const contact = CONTACTS_ON && [].concat(r.addContact ?? []).includes('Yes') ? {
   },
 } : null;
 return [{ json: {
-  mode, personId, personBody, createCompany, companyBody, companyId, contact,
+  mode, personId, personBody, createCompany, companyBody, companyId, contact, foundByEmail,
+  companyName: match ? match.name : cname,
   noteTitle: form.metAt ? `Met at ${s(form.metAt)}` : `Business card - ${today}`,
   noteMarkdown: lines.join('\n\n'),
   noteBlocknote: blocks(lines),
@@ -679,11 +718,12 @@ const LABEL = { name: 'name', jobTitle: 'job title', emails: 'email', phones: 'p
 if (plan.mode === 'create') did.push(['person', `Created ${esc(p.who)}`, 'New person in Twenty']);
 else {
   const filled = Object.keys(plan.personBody).map(k => LABEL[k]).filter(Boolean);
-  did.push(['person', `Updated ${esc(p.who)}`, filled.length ? `Filled in: ${filled.join(', ')}` : (PF.tags ? `Nothing new to fill in; ${PF.tags.label} kept up to date` : 'Nothing new to fill in')]);
+  if (plan.foundByEmail) did.push(['person', `Already in Twenty: updated ${esc(p.who)}`, 'Same email found; empty boxes filled only']);
+  else did.push(['person', `Updated ${esc(p.who)}`, filled.length ? `Filled in: ${filled.join(', ')}` : (PF.tags ? `Nothing new to fill in; ${PF.tags.label} kept up to date` : 'Nothing new to fill in')]);
 }
 const cname = s(r.company);
 if (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, 'New company, with this person as main contact']);
-else if (plan.companyId) did.push(['company', `Linked to ${esc(cname)}`, 'Company already in Twenty']);
+else if (plan.companyId) did.push(['company', `Linked to ${esc(plan.companyName || cname)}`, 'Company already in Twenty']);
 did.push(['note', 'Note added', esc(plan.noteTitle)]);
 const photos = $('Attach to person').isExecuted ? $('Attach to person').all().length : 0;
 const taken = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.length : 0;
@@ -734,7 +774,10 @@ link("Find people", "Find companies")
 link("Find companies", "Prepare review")
 link("Prepare review", "Review page")
 link("Review page", "Save?")
-link("Save?", "Plan the save", 0)
+link("Save?", "Check again", 0)
+link("Check again", "People by typed email")
+link("People by typed email", "Companies by typed details")
+link("Companies by typed details", "Plan the save")
 link("Save?", "Nothing saved", 1)
 link("Plan the save", "New company?")
 link("New company?", "Create company", 0)
