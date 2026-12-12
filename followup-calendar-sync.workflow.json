@@ -1,0 +1,362 @@
+{
+  "name": "Follow-ups: calendar sync",
+  "nodes": [
+    {
+      "id": "9509a2fa-9981-5795-9850-fd86d4ac055b",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b92ca9d5-1015-5e7f-a1f5-c3d6f40fa230",
+      "name": "Window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Look back to the last good run (2 minutes of overlap), or 10 minutes on the first run.\nconst st = $getWorkflowStaticData('global');\nconst until = $now.toUTC();\nconst last = st.lastGood ? DateTime.fromISO(st.lastGood) : until.minus({ minutes: 10 });\nreturn [{ json: { since: last.minus({ minutes: 2 }).toISO(), until: until.toISO() } }];"
+      }
+    },
+    {
+      "id": "9c2ca2d6-04c0-557c-b71c-6530f036564e",
+      "name": "Edited tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "={{ 'and(calendarEventId[is]:NOT_NULL,updatedAt[gte]:\"' + $('Window').first().json.since + '\")' }}"
+            },
+            {
+              "name": "depth",
+              "value": "1"
+            },
+            {
+              "name": "limit",
+              "value": "60"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "fc3b3d30-3aa0-5aa2-8f39-3c9007737b92",
+      "name": "Deleted tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "={{ 'and(calendarEventId[is]:NOT_NULL,deletedAt[gte]:\"' + $('Window').first().json.since + '\")' }}"
+            },
+            {
+              "name": "depth",
+              "value": "1"
+            },
+            {
+              "name": "limit",
+              "value": "60"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "3c226b6c-9b33-5a2a-85e3-e3443c047662",
+      "name": "New dated tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "={{ 'and(calendarEventId[is]:NULL,dueAt[is]:NOT_NULL,createdAt[gte]:\"2026-01-01T00:00:00.000Z\",createdAt[lte]:\"' + $now.toUTC().minus({ minutes: 2 }).toISO() + '\")' }}"
+            },
+            {
+              "name": "depth",
+              "value": "1"
+            },
+            {
+              "name": "limit",
+              "value": "60"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "aab4718d-522c-5638-b871-cc3699db5279",
+      "name": "Plan calendar changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// One item per calendar change: DELETE trashed, PATCH edited, POST (create) new dated tasks.\nconst tasks = n => (($(n).first().json.data || {}).tasks || []);\nconst edited = tasks('Edited tasks'), gone = tasks('Deleted tasks'), fresh = tasks('New dated tasks');\nconst describe = t => {\n  const person = (t.taskTargets || []).map(x => x.targetPersonId).find(Boolean);\n  return [(t.bodyV2 && t.bodyV2.markdown || '').trim(),\n    `Open the task in Twenty: https://twenty.example.com/object/task/${t.id}`,\n    person ? `Open the person in Twenty: https://twenty.example.com/object/person/${person}` : '',\n    '(Tick the task off in Twenty, not here. Deleting the task in Twenty removes this event.)']\n    .filter(Boolean).join('\\n\\n');\n};\nconst dates = t => {\n  const d = DateTime.fromISO(t.dueAt).setZone('America/New_York');\n  return { start: { date: d.toFormat('yyyy-MM-dd') }, end: { date: d.plus({ days: 1 }).toFormat('yyyy-MM-dd') } };\n};\nconst out = [];\nfor (const t of gone) out.push({ json: { method: 'DELETE', eventId: t.calendarEventId, taskId: t.id } });\nfor (const t of edited) {\n  if (gone.some(g => g.id === t.id)) continue;\n  const body = { summary: t.title || 'Follow-up', description: describe(t), ...(t.dueAt ? dates(t) : {}) };\n  out.push({ json: { method: 'PATCH', eventId: t.calendarEventId, taskId: t.id, body } });\n}\nfor (const t of fresh) {\n  // The event id is the task id (hex is valid for Google), so a retried create cannot make a second\n  // event: Google answers 409 \"already exists\" instead.\n  const eventId = t.id.replace(/-/g, '');\n  out.push({ json: { method: 'POST', create: true, eventId, taskId: t.id, body: {\n    id: eventId, summary: t.title || 'Task', description: describe(t), ...dates(t),\n    transparency: 'transparent', reminders: { useDefault: true },\n    extendedProperties: { private: { twentyTaskId: t.id, source: 'twenty-task' } } } } });\n}\n// Nothing to do: this run is complete, so move the window on now.\nif (!out.length) $getWorkflowStaticData('global').lastGood = $('Window').first().json.until;\nreturn out;"
+      }
+    },
+    {
+      "id": "fbc94664-f4d2-5442-9799-535455a778ac",
+      "name": "Update calendar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "=https://www.googleapis.com/calendar/v3/calendars/primary/events{{ $json.create ? '' : '/' + encodeURIComponent($json.eventId) }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "sendUpdates",
+              "value": "none"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Google Calendar follow-ups"
+        }
+      }
+    },
+    {
+      "id": "4bafc0f1-542b-527a-8d0c-040a40d80c64",
+      "name": "Check results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Fine: an event already gone (404/410) for edits/deletes; created or already there (409) for creates.\n// Anything else fails the run, the window does not move, and the next run tries again.\nconst plan = $('Plan calendar changes').all();\nconst res = $input.all().map((it, i) => ({ code: Number(it.json.statusCode), ...plan[i].json }));\nconst ok = r => r.create ? [200, 409].includes(r.code) : [200, 204, 404, 410].includes(r.code);\nconst bad = res.filter(r => !ok(r));\nif (bad.length) throw new Error(`Calendar update failed for ${bad.length} task(s): ` +\n  bad.map(b => `${b.method} task ${b.taskId} -> ${b.code}`).join('; '));\n$getWorkflowStaticData('global').lastGood = $('Window').first().json.until;\n// New events: their ids go back on the tasks next.\nreturn res.filter(r => r.create).map(r => ({ json: { taskId: r.taskId, eventId: r.eventId } }));"
+      }
+    },
+    {
+      "id": "4a314af1-8cb4-55b2-ac32-0b14aa6d46ab",
+      "name": "Save event ids",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://twenty-server:3000/rest/tasks/{{ $json.taskId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calendarEventId: $json.eventId }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window": {
+      "main": [
+        [
+          {
+            "node": "Edited tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edited tasks": {
+      "main": [
+        [
+          {
+            "node": "Deleted tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deleted tasks": {
+      "main": [
+        [
+          {
+            "node": "New dated tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New dated tasks": {
+      "main": [
+        [
+          {
+            "node": "Plan calendar changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan calendar changes": {
+      "main": [
+        [
+          {
+            "node": "Update calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update calendar": {
+      "main": [
+        [
+          {
+            "node": "Check results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check results": {
+      "main": [
+        [
+          {
+            "node": "Save event ids",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "timezone": "America/New_York",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

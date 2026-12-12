@@ -15,6 +15,7 @@
   "attachmentFileFieldId": "PASTE-THE-ATTACHMENT-FILE-FIELD-ID",
   "model": "claude-opus-5-5",
   "saveSuccessfulRuns": false,
+  "errorWorkflowId": "",
   "personFields": {
     "tags": {
       "field": "tags",
@@ -42,5 +43,16 @@
     "address": null,
     "source": null,
     "addedBy": null
+  },
+  "followUp": {
+    "assigneeMemberId": "PASTE-YOUR-WORKSPACE-MEMBER-ID",
+    "calendarId": "primary",
+    "timezone": "America/New_York",
+    "eventsForTasksSince": "2026-01-01T00:00:00.000Z",
+    "ntfyTopicUrl": "https://ntfy.sh/your-private-topic-name",
+    "googleCalendar": {
+      "id": "PASTE-CREDENTIAL-ID",
+      "name": "Google Calendar follow-ups"
+    }
   }
 }

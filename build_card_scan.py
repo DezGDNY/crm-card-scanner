@@ -2,7 +2,8 @@
 
 Phone page: front/back photos + where met + tags + keep-card -> Claude reads the card ->
 Twenty duplicate check -> pre-filled review page -> create/update Company + Person,
-"Met at" note, optional card photo attachments; light/dark theme (card_scan_theme.py) -> link to the record.
+"Met at" note, optional card photo attachments, optional follow-up (Twenty task + Google Calendar
+event); light/dark theme (card_scan_theme.py) -> link to the record.
 
 Settings come from config.json next to this file (copy config.example.json to start);
 without it the example values are used. Output: card-scan.workflow.json next to this file
@@ -34,6 +35,10 @@ MODEL = CFG.get("model", "claude-opus-5-5")
 # Optional custom Person fields in your Twenty; null = not used (website/address then go in the note).
 PF = {k: CFG.get("personFields", {}).get(k) for k in ("tags", "website", "address", "source", "addedBy")}
 TAG_FIELD = PF["tags"]["field"] if PF["tags"] else None
+# Optional follow-up: a Twenty task (due date, assigned to you) + an all-day Google Calendar event.
+# null/absent = the Check page has no follow-up fields.
+FU = CFG.get("followUp")
+FU_JS = json.dumps({k: FU[k] for k in ("assigneeMemberId", "calendarId", "timezone")} if FU else None)
 
 nodes, connections = [], {}
 _x = [0]
@@ -300,6 +305,11 @@ fields.push(
   h3('gAddress', 'Address'), f('Street', 'street', d.street), f('City', 'city', d.city), f('State / region', 'state', d.state),
   f('Postcode', 'postcode', d.postcode), f('Country', 'country', d.country),
   h3('gNote', 'Note'), f('Anything else', 'note', note, 'textarea'),
+  ...(FOLLOW ? [h3('gFollow', 'Follow-up'),
+    { fieldLabel: 'Next step', fieldName: 'nextStep', fieldType: 'text', placeholder: 'e.g. Send the proposal' },
+    { fieldLabel: 'Follow up', fieldName: 'followUp', fieldType: 'dropdown', defaultValue: 'No reminder',
+      fieldOptions: { values: ['No reminder', 'Tomorrow', 'In 3 days', 'In 1 week', 'In 2 weeks', 'Pick a date'].map(o => ({ option: o })) } },
+    { fieldLabel: 'Date, if you chose Pick a date', fieldName: 'followDate', fieldType: 'date' }] : []),
   // Only a real submit carries action=Save; a page left open times out to "Nothing saved".
   { fieldLabel: 'action', fieldName: 'action', fieldType: 'hiddenField', fieldValue: 'Save' },
   { fieldType: 'html', elementName: 'cancel', html: `<p><a href="FORM_URL${themeQ}">Cancel, save nothing</a></p>` },
@@ -309,7 +319,7 @@ const reviewCss = CSS.review[theme] + `.inputs-wrapper>div:has(#field-${pair[0]}
 return [{ json: { reviewFields: fields, people, companies, personOptions, theme, themeQ,
                   css: { review: reviewCss, saved: CSS.saved[theme] } } }];
 """.replace("CSSJSON", json.dumps({p: {m: theme_css(p, m) for m in ("auto", "light", "dark")} for p in ("review", "saved")}))
-   .replace("FORM_URL", FORM_URL))
+   .replace("FORM_URL", FORM_URL).replace("FOLLOW ?", "true ?" if FU else "false ?"))
 
 node("Review page", "n8n-nodes-base.form", 2.5, {
     "operation": "page", "defineForm": "json",
@@ -411,24 +421,51 @@ if (!existing) {
 for (const k of Object.keys(personBody)) if (personBody[k] === undefined) delete personBody[k];
 
 const today = $now.toFormat('d LLL yyyy');
+// Twenty's note/task editor reads BlockNote JSON; markdown alone opens as a blank body.
+const blocks = lines => JSON.stringify(lines.flatMap(l => l.split('\n')).map(text => ({
+  id: ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16)),
+  type: 'paragraph', props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },
+  content: text ? [{ type: 'text', text, styles: {} }] : [], children: [] })));
 const who = `${s(r.firstName)} ${s(r.lastName)}`.trim() || cname || 'contact';
 // With no website/address field configured, those details are kept in the note instead.
 const extra = [!PF.website && s(r.website) ? `Website: ${s(r.website)}` : '',
   !PF.address && Object.values(addr).some(Boolean) ? `Address: ${Object.values(addr).filter(Boolean).join(', ')}` : ''];
 const lines = [s(r.note), ...extra, `Added from a business card on ${today}.`].filter(Boolean);
+
+// Follow-up: a task when there is a next step or a date; a calendar event only when there is a date.
+const FU = FUJSON;
+let follow = null;
+if (FU) {
+  const next = s(r.nextStep);
+  const pick = [].concat(r.followUp ?? [])[0] || 'No reminder';
+  const DAYS = { 'Tomorrow': 1, 'In 3 days': 3, 'In 1 week': 7, 'In 2 weeks': 14 };
+  const picked = s(r.followDate).slice(0, 10);  // a typed date wins over the dropdown
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(picked) ? picked
+    : DAYS[pick] ? $now.setZone(FU.timezone).plus({ days: DAYS[pick] }).toFormat('yyyy-MM-dd') : '';
+  if (next || date) {
+    const title = (`Follow up with ${who}` + (next ? `: ${next}` : '')).slice(0, 200);
+    const tl = [next ? `Next step: ${next}` : '', form.metAt ? `Met at: ${s(form.metAt)}` : '',
+                `Added from a business card on ${today}.`].filter(Boolean);
+    follow = {
+      title, next, date, metAt: s(form.metAt),
+      when: date ? DateTime.fromISO(date, { zone: FU.timezone }).toFormat('ccc d LLL') : '',
+      taskBody: { title, status: 'TODO', assigneeId: FU.assigneeMemberId,
+        // 9:00 local on the due day, so Twenty lists it under that day.
+        dueAt: date ? DateTime.fromISO(date, { zone: FU.timezone }).set({ hour: 9 }).toUTC().toISO() : null,
+        bodyV2: { markdown: tl.join('\n\n'), blocknote: blocks(tl) } },
+    };
+  }
+}
 return [{ json: {
   mode, personId, personBody, createCompany, companyBody, companyId,
   noteTitle: form.metAt ? `Met at ${s(form.metAt)}` : `Business card - ${today}`,
   noteMarkdown: lines.join('\n\n'),
-  // Twenty's note editor reads BlockNote JSON; markdown alone opens as a blank note.
-  noteBlocknote: JSON.stringify(lines.flatMap(l => l.split('\n')).map(text => ({
-    id: ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16)),
-    type: 'paragraph', props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },
-    content: text ? [{ type: 'text', text, styles: {} }] : [], children: [] }))),
+  noteBlocknote: blocks(lines),
+  follow,
   keepCard: [].concat(form.keepCard ?? []).includes('Yes') && $('Build Claude request').isExecuted,
   who,
 } }];
-""".replace("PFJSON", json.dumps(PF)))
+""".replace("PFJSON", json.dumps(PF)).replace("FUJSON", FU_JS))
 
 if_true("New company?", "={{ $json.createCompany }}")
 twenty("Create company", "POST", f"{TWENTY}/rest/companies",
@@ -460,6 +497,48 @@ twenty("Create note", "POST", f"{TWENTY}/rest/notes", body_expr=(
 twenty("Link note to person", "POST", f"{TWENTY}/rest/noteTargets", body_expr=(
     "={{ JSON.stringify({ noteId: Object.values($json.data)[0].id, "
     "targetPersonId: $('Person saved').first().json.personId }) }}"))
+
+# ---------------------------------------------------------------- 5b. optional follow-up (task + calendar)
+if FU:
+    if_true("Follow-up?", "={{ !!$('Plan the save').first().json.follow }}")
+    twenty("Create task", "POST", f"{TWENTY}/rest/tasks",
+           body_expr="={{ JSON.stringify($('Plan the save').first().json.follow.taskBody) }}")
+    code("Task links", r"""
+// Link the task to the person and (if any) the company: one item per link.
+const task = Object.values($('Create task').first().json.data)[0];
+const p = $('Person saved').first().json;
+return [{ json: { taskId: task.id, targetPersonId: p.personId } }]
+  .concat(p.companyId ? [{ json: { taskId: task.id, targetCompanyId: p.companyId } }] : []);
+""")
+    twenty("Link task", "POST", f"{TWENTY}/rest/taskTargets", body_expr="={{ JSON.stringify($json) }}")
+    code("Task saved", r"""
+// One item again; builds the calendar event (no guests, so nobody is ever emailed).
+const f = $('Plan the save').first().json.follow;
+const p = $('Person saved').first().json;
+const taskId = Object.values($('Create task').first().json.data)[0].id;
+const next = new Date(Date.parse(f.date + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+const description = [f.next, f.metAt ? `Met at: ${f.metAt}` : '',
+  `Open the task in Twenty: TWENTY_UI/object/task/${taskId}`,
+  `Open ${p.who} in Twenty: TWENTY_UI/object/person/${p.personId}`,
+  '(Tick the task off in Twenty, not here. Deleting the task in Twenty removes this event.)'].filter(Boolean).join('\n\n');
+return [{ json: { taskId, hasDate: !!f.date, event: f.date ? {
+  summary: f.title, description, start: { date: f.date }, end: { date: next },
+  transparency: 'transparent', reminders: { useDefault: true },
+  extendedProperties: { private: { twentyTaskId: taskId, source: 'card-scan' } } } : null } }];
+""".replace("TWENTY_UI", TWENTY_UI))
+    if_true("On calendar?", "={{ $json.hasDate }}")
+    node("Add to calendar", "n8n-nodes-base.httpRequest", 4.2, {
+        "method": "POST",
+        "url": f"https://www.googleapis.com/calendar/v3/calendars/{FU['calendarId']}/events",
+        "authentication": "predefinedCredentialType", "nodeCredentialType": "googleCalendarOAuth2Api",
+        "sendQuery": True, "queryParameters": {"parameters": [{"name": "sendUpdates", "value": "none"}]},
+        "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.event) }}",
+        "options": {"timeout": 30000, "response": {"response": {"neverError": True}}},
+    }, credentials={"googleCalendarOAuth2Api": FU["googleCalendar"]}, onError="continueRegularOutput")
+    if_true("Event made?", "={{ $json.kind === 'calendar#event' && !!$json.id }}")
+    twenty("Save event id", "PATCH", f"={TWENTY}/rest/tasks/{{{{ $('Task saved').first().json.taskId }}}}",
+           body_expr="={{ JSON.stringify({ calendarEventId: $('Add to calendar').first().json.id }) }}")
+
 if_true("Keep card photo?", "={{ $('Person saved').first().json.keepCard }}")
 
 # ---------------------------------------------------------------- 6. optional card photos (front, back)
@@ -509,6 +588,9 @@ ICON = {
     "note": '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
     "photo": '<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/>',
     "nophoto": '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 6l18 13"/>',
+    "task": '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    "calendar": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "nocal": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M3 5l18 16"/>',
 }
 code("Saved summary", r"""
 // Builds the custom Saved page: who was saved and exactly what happened.
@@ -538,6 +620,12 @@ const photos = $('Attach to person').isExecuted ? $('Attach to person').all().le
 const taken = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.length : 0;
 if (photos) did.push(['photo', `${photos === 2 ? 'Front and back photos' : 'Card photo'} attached`, 'On the Files tab']);
 else if (taken) did.push(['nophoto', 'Card photos not kept', 'You chose No', true]);
+const follow = plan.follow;
+if (follow && $('Create task').isExecuted) {
+  did.push(['task', 'Follow-up task added', follow.date ? `Due ${esc(follow.when)}, in your Twenty tasks` : 'No due date, in your Twenty tasks']);
+  if ($('Save event id').isExecuted) did.push(['calendar', 'On your calendar', `All day ${esc(follow.when)}, marked free`]);
+  else if (follow.date) did.push(['nocal', 'Calendar event not made yet', 'The task is saved; the event is retried every 5 minutes', true]);
+}
 const initials = (s(r.firstName)[0] || '') + (s(r.lastName)[0] || '') || (cname[0] || '?');
 const meta = [s(r.jobTitle), cname].filter(Boolean).map(esc).join(' &middot; ');
 const pills = (PF.tags ? [].concat(form[PF.tags.field] || []) : []).map(v => `<span class="cs-pill">${esc(v)}</span>`).join('');
@@ -586,7 +674,22 @@ link("Set primary contact?", "Set primary contact", 0)
 link("Set primary contact?", "Create note", 1)
 link("Set primary contact", "Create note")
 link("Create note", "Link note to person")
-link("Link note to person", "Keep card photo?")
+if FU:
+    link("Link note to person", "Follow-up?")
+    link("Follow-up?", "Create task", 0)
+    link("Follow-up?", "Keep card photo?", 1)
+    link("Create task", "Task links")
+    link("Task links", "Link task")
+    link("Link task", "Task saved")
+    link("Task saved", "On calendar?")
+    link("On calendar?", "Add to calendar", 0)
+    link("On calendar?", "Keep card photo?", 1)
+    link("Add to calendar", "Event made?")
+    link("Event made?", "Save event id", 0)
+    link("Event made?", "Keep card photo?", 1)
+    link("Save event id", "Keep card photo?")
+else:
+    link("Link note to person", "Keep card photo?")
 link("Keep card photo?", "Ready card file", 0)
 link("Keep card photo?", "Saved summary", 1)
 link("Ready card file", "Start upload")
@@ -608,6 +711,8 @@ workflow = {
         "saveDataErrorExecution": "all",
         "saveManualExecutions": False,
         "callerPolicy": "workflowsFromSameOwner",
+        # Optional n8n error workflow to run when this one fails; empty = none.
+        **({"errorWorkflow": CFG["errorWorkflowId"]} if CFG.get("errorWorkflowId") else {}),
     },
 }
 out = HERE / "card-scan.workflow.json"

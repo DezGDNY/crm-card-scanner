@@ -29,6 +29,22 @@ like an app.
    person as main contact), adds a "Met at …" note, and attaches the card photos if you chose to.
 5. **Saved.** A summary of exactly what changed, with **Open in Twenty** and **Scan another card**.
 
+**Optional follow-ups.** The Check page can also take a *Next step* and a *Follow up* date (Tomorrow,
+In 3 days, In 1 week, In 2 weeks, or pick a date). Saving then also:
+
+- creates a **Twenty task** ("Follow up with <name>: <next step>"), due at 9:00 that day, assigned to
+  you and linked to the person and company;
+- adds an **all-day Google Calendar event** for that day: marked free, **no guests** (so the contact is
+  never emailed), with the next step, where you met and links back to the task and person in Twenty.
+
+Two small companion workflows keep it going:
+
+- **Calendar sync** (every 5 minutes): edit a task in Twenty and its event follows; delete the task and
+  the event is deleted; mark it Done and the event stays (a record of when you last spoke). Tasks you
+  create directly in Twenty with a due date get an event too. Calendar changes never touch Twenty.
+- **Morning push** (8:30): if any tasks are due or overdue, one [ntfy](https://ntfy.sh) notification
+  with the **count only**, so no names pass through the public relay. Tapping it opens your tasks.
+
 Light and dark themes: the page follows the phone's setting; the Light / Dark switch reloads the
 page with `?theme=light` or `?theme=dark`. n8n pages can't store anything, so to keep a theme, save
 that URL as your home-screen shortcut.
@@ -38,6 +54,8 @@ that URL as your home-screen shortcut.
 - **n8n** 2.x, self-hosted (built and tested on 2.49.8). The official Docker image includes the
   image library the *Edit Image* node needs.
 - **Twenty** with API access (tested on v2.65.0).
+- For follow-ups (optional): a **Google Calendar** you can sign in to from n8n, and the
+  [ntfy](https://ntfy.sh) app on your phone.
 - An **Anthropic API key**. The workflow uses `claude-opus-5-5`; change `model` in the config if you
   prefer. Cost is roughly one US cent per card, about two with front and back.
 
@@ -84,6 +102,41 @@ that URL as your home-screen shortcut.
    activate the workflow.
 7. **Open it on your phone** at `formUrl`, and add it to your home screen.
 
+### Follow-ups (optional)
+
+Leave `followUp` out of `config.json` and the Check page has no follow-up fields. To turn them on:
+
+1. **Twenty.** Give your key's role read + add/edit on **Tasks** and **Task targets** too. Add a
+   **Text** field to the Task object with the API name **`calendarEventId`** (label e.g.
+   "Calendar event ID"); the workflows use it to find each task's event. Find your workspace
+   member id (Settings → Members, or `GET /rest/workspaceMembers`) for `assigneeMemberId`.
+2. **Google.** In a Google Cloud project, enable the Google Calendar API and create an OAuth client
+   (Web application) with the redirect URL n8n shows on its credential page
+   (`https://<your n8n>/rest/oauth2-credential/callback`). Set the consent screen to *In production*,
+   or Google ends the sign-in every 7 days. In n8n create a **Google Calendar OAuth2 API** credential
+   with that client, sign in, and note its id.
+3. **Calendar alert.** Events use your calendar's default all-day notification (Google's API can't
+   put a same-day time on an all-day event), so set Google Calendar → Settings → your calendar →
+   *All-day event notifications* to e.g. *On the day at 9:00 AM*.
+4. **Configure, build, import.**
+   ```sh
+   python build_card_scan.py       # adds the follow-up steps
+   python build_followup_jobs.py   # writes followup-calendar-sync / followup-morning-push .workflow.json
+   ```
+   | `followUp` key | What it is |
+   |---|---|
+   | `assigneeMemberId` | Your Twenty workspace member id |
+   | `calendarId` | `primary` = the main calendar of the Google account you signed in with |
+   | `timezone` | For due dates and the 8:30 push, e.g. `America/New_York` |
+   | `eventsForTasksSince` | Tasks made in Twenty before this time never get events (so turning this on doesn't flood your calendar with old tasks); set it to now |
+   | `ntfyTopicUrl` | Your ntfy topic; pick a long random name, as anyone who knows it can read it |
+   | `googleCalendar` | The Google credential's id and name, from step 2 |
+
+   Import and activate both job workflows as well.
+5. **Optional failure alerts.** Set `errorWorkflowId` to an n8n *error workflow* of your own (one that
+   starts with an *Error Trigger*) and every workflow here runs it when it fails. n8n only accepts an
+   error workflow that is active.
+
 ## Security and privacy
 
 - **Keep the form private.** The form has no login: anyone who can reach the URL can add contacts
@@ -94,10 +147,12 @@ that URL as your home-screen shortcut.
 - **Run history.** With `saveSuccessfulRuns: false`, n8n does not keep successful runs (which would
   include the photos and contact details). Failed runs are kept so you can debug them.
 - A review page left open saves nothing; it ends as "Nothing saved" after 24 hours.
+- **Follow-ups** put the contact's name, your next step and where you met into Google Calendar, and
+  the morning push sends only a number. Calendar events have no guests, so nobody is ever emailed.
 
 ## How it's built
 
-`build_card_scan.py` generates the whole workflow (34 nodes) from code, so the workflow JSON is
+`build_card_scan.py` generates the whole workflow (43 nodes with follow-ups) from code, so the workflow JSON is
 never edited by hand: change the script or the config, rebuild, re-import. `card_scan_theme.py`
 holds all the CSS. n8n strips classes and scripts from form HTML, so the first two screens are
 styled purely from n8n's own markup; the Saved screen is custom HTML. `DESIGN.md` documents the
@@ -110,6 +165,11 @@ Things worth knowing if you change it:
 - Form pages are sandboxed (no `localStorage`), which is why the theme travels in the URL.
 - Twenty returns file-upload URLs on its public address; the workflow rewrites them to
   `twentyApiUrl` so n8n can reach them.
+- The calendar sync is a 5-minute poll rather than a Twenty webhook: Twenty blocks outbound calls to
+  internal addresses by default (SSRF protection), and a poll needs no signing secret. Its time window
+  only moves forward after every Calendar change succeeded, so a failed run is retried. New events use
+  the task id as their event id, so a retried create can never make a duplicate.
+- An n8n HTTP node's *Send Body* switch set by an expression is ignored, so the sync always sends a body.
 - Accepting `.pdf` alongside images is deliberate: when a file input accepts images only, newer
   Android Chrome shows a photo picker with no camera option.
 

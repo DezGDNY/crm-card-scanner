@@ -1,0 +1,178 @@
+{
+  "name": "Follow-ups: morning push",
+  "nodes": [
+    {
+      "id": "af62f003-8837-576d-9392-2d17850c0527",
+      "name": "Every morning 8:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d1376c6f-1b57-50ae-8669-5607a0ad1fcd",
+      "name": "Open tasks due",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter",
+              "value": "={{ 'and(dueAt[lte]:\"' + $now.setZone('America/New_York').endOf('day').toUTC().toISO() + '\",or(status[is]:NULL,status[neq]:DONE))' }}"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      }
+    },
+    {
+      "id": "0ebff5fc-736d-503c-b9da-9b16fb6f1169",
+      "name": "Anything due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a521a5aa-9780-57f0-9079-d2f7182e2023",
+              "leftValue": "={{ Number($json.totalCount ?? 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "744a6625-6775-5bc2-a9ad-81797db349bb",
+      "name": "Push the count",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://ntfy.sh/your-private-topic-name",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Title",
+              "value": "Follow-ups today"
+            },
+            {
+              "name": "Tags",
+              "value": "calendar"
+            },
+            {
+              "name": "Click",
+              "value": "https://twenty.example.com/objects/tasks"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "={{ (n => `You have ${n} follow-up${n === 1 ? '' : 's'} due or overdue. Tap to open your tasks in Twenty.`)(Number($('Open tasks due').first().json.totalCount)) }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every morning 8:30": {
+      "main": [
+        [
+          {
+            "node": "Open tasks due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open tasks due": {
+      "main": [
+        [
+          {
+            "node": "Anything due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything due?": {
+      "main": [
+        [
+          {
+            "node": "Push the count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "timezone": "America/New_York",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}
