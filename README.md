@@ -17,8 +17,9 @@ like an app.
 
 ## What it does
 
-1. **Scan.** Front and back photo slots (on Android, tapping a slot offers the camera), "Where did
-   you meet?", optional tags, and whether to keep the card photos in Twenty.
+1. **Scan.** Front and back photo slots (on Android, tapping a slot offers the camera) or a link
+   from their QR code (see below), "Where did you meet?", optional tags, and whether to keep the
+   card photos in Twenty.
 2. **Read.** Both photos go to Claude in one request; it returns only what is printed on the card
    (it is told never to guess). A photo that isn't a card, or a file that isn't an image, is
    flagged and you type the details instead.
@@ -39,6 +40,19 @@ In 3 days, In 1 week, In 2 weeks, or pick a date). Saving then also:
   you and linked to the person and company;
 - adds an **all-day Google Calendar event** for that day: marked free, **no guests** (so the contact is
   never emailed), with the next step, where you met and links back to the task and person in Twenty.
+
+**QR codes.** Many people now offer a QR code instead of a card. Scan it with your phone's camera,
+copy the link and paste it into *Or a link from their QR code*:
+
+- a QR that holds the contact itself (vCard / MeCard) is read exactly, no AI;
+- a **LinkedIn** link is saved on the person (LinkedIn shares no details with other apps, so you type
+  the name);
+- a digital business card page is fetched: if it offers a contact file ("Save contact"), that file is
+  read exactly; otherwise Claude reads the page text, with the same "never guess" rule as photos.
+
+Because the link comes from a stranger, the workflow only fetches public web addresses: no IP
+addresses, internal or single-word host names, unusual ports or `user@` addresses, every redirect is
+checked the same way, and slow or very large pages are cut off.
 
 **Optional phone contacts.** *Add to my phone contacts?* (Yes / No, No by default) also saves the person to your
 **Google Contacts** (name, work, emails, phones, links, address, where you met, and a link to them in
@@ -172,7 +186,7 @@ Leave `followUp` out of `config.json` and the Check page has no follow-up fields
 
 ## How it's built
 
-`build_card_scan.py` generates the whole workflow (51 nodes with follow-ups and phone contacts) from code, so the workflow JSON is
+`build_card_scan.py` generates the whole workflow (54 nodes with follow-ups, phone contacts and QR links) from code, so the workflow JSON is
 never edited by hand: change the script or the config, rebuild, re-import. `card_scan_theme.py`
 holds all the CSS. n8n strips classes and scripts from form HTML, so the first two screens are
 styled purely from n8n's own markup; the Saved screen is custom HTML. `DESIGN.md` documents the
@@ -192,6 +206,7 @@ Things worth knowing if you change it:
 - The phone-contacts duplicate check reads your contact list (People API `connections`, up to 20,000)
   instead of using Google's contact search, which lags minutes behind new contacts and didn't match
   phone numbers written differently.
+- n8n's Code-node sandbox has no `URL` class, so the QR-link reader parses addresses itself.
 - An n8n HTTP node's *Send Body* switch set by an expression is ignored, so the sync always sends a body.
 - Accepting `.pdf` alongside images is deliberate: when a file input accepts images only, newer
   Android Chrome shows a photo picker with no camera option.

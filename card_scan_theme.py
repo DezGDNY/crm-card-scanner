@@ -71,6 +71,8 @@ form select option{background:var(--cs-card);color:var(--cs-ink)}
 #submit-btn{height:58px!important;border-radius:29px!important;background:var(--cs-action)!important;color:var(--cs-on-action)!important;font-size:20px!important;font-weight:800!important;font-family:inherit!important;box-shadow:var(--cs-btn-shadow);margin-top:4px;transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s}
 #submit-btn:hover{opacity:1!important;background:var(--cs-action-press)!important}
 #submit-btn:active{transform:scale(.98)}
+form:has(input[placeholder="Paste the link here"]:not(:placeholder-shown)) #submit-btn{font-size:0!important}
+form:has(input[placeholder="Paste the link here"]:not(:placeholder-shown)) #submit-btn::after{content:"Read link";font-size:20px}
 form:has(.clear-button[style*="inline-block"]) #submit-btn{font-size:0!important}
 form:has(.clear-button[style*="inline-block"]) #submit-btn::after{content:"Read card";font-size:20px}
 #submit-btn:focus-visible{outline:3px solid var(--cs-ink);outline-offset:3px}

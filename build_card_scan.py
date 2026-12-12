@@ -97,6 +97,8 @@ SCAN_FIELDS = [
          "multipleFiles": False, "acceptFileTypes": "image/*, .pdf"},
         {"fieldLabel": "Back (optional)", "fieldName": "back", "fieldType": "file",
          "multipleFiles": False, "acceptFileTypes": "image/*, .pdf"},
+        {"fieldLabel": "Or a link from their QR code", "fieldName": "qrLink", "fieldType": "text",
+         "placeholder": "Paste the link here"},
         {"fieldLabel": "Where did you meet?", "fieldName": "metAt", "fieldType": "text",
          "placeholder": "e.g. Tech meetup, 4 Dec"},
     ] + ([
@@ -210,17 +212,153 @@ node("Claude reads card", "n8n-nodes-base.httpRequest", 4.2, {
     "options": {"timeout": 120000, "response": {"response": {"neverError": True}}},
 }, credentials=CRED_ANTHROPIC, onError="continueRegularOutput")
 
+# ---------------------------------------------------------------- 2b. or read a QR-code link
+# The link comes from a stranger's QR code, so it is fetched only if it is a public web address
+# (http/https, a real domain name; no IP addresses, no internal or tailnet names), every redirect
+# is checked the same way, and slow or huge pages are cut off. A contact text (vCard/MeCard) in the
+# QR itself, or a contact file the page offers, is read exactly; otherwise Claude reads the page text.
+if_true("QR link?", "={{ !!String($('Card scan form').first().json.qrLink || '').trim() }}")
+LINK_PROMPT = (
+    "This is the text of a web page that someone shared through a QR code as their digital "
+    "business card or profile. Copy the card owner's details exactly as shown into the fields. "
+    "Use an empty string or empty list for anything not shown - never guess, look up or invent. "
+    "Ignore details of the card company itself (e.g. 'Made with ...', the app's own links). "
+    "Phones: 'number' = digits only, without the country code; 'callingCode' like '+1'; "
+    "'countryCode' = ISO 3166 alpha-2. 'other' = anything else worth keeping, one short line. "
+    "Set isBusinessCard to false if the page shows no person's contact details."
+)
+code("Read the link", r"""
+const raw = String($('Card scan form').first().json.qrLink || '').trim();
+const BAD_HOST = /(^localhost$|\.local$|\.localhost$|\.internal$|\.lan$|\.home$|\.arpa$|\.ts\.net$|\.test$|\.invalid$)/i;
+// n8n's Code sandbox has no URL class, so addresses are parsed here.
+const parse = u => {
+  const m = String(u).match(/^(https?):\/\/([^\/?#]*)([^#]*)/i);
+  if (!m || m[2].includes('@')) return null;
+  const hp = m[2].match(/^([^:\[\]]+)(?::(\d+))?$/); if (!hp) return null;
+  return { scheme: m[1].toLowerCase(), host: hp[1].toLowerCase(), port: hp[2] || '', rest: m[3] || '/' };
+};
+const resolve = (ref, base) => {
+  ref = String(ref).trim();
+  if (/^https?:\/\//i.test(ref)) return ref;
+  const b = parse(base); if (!b) return '';
+  const origin = `${b.scheme}://${b.host}${b.port ? ':' + b.port : ''}`;
+  if (ref.startsWith('//')) return b.scheme + ':' + ref;
+  if (ref.startsWith('/')) return origin + ref;
+  const path = b.rest.startsWith('/') ? b.rest : '/' + b.rest;
+  return origin + path.split('?')[0].replace(/[^/]*$/, '') + ref;
+};
+const safe = u => {
+  const x = parse(u); if (!x) return null;
+  const h = x.host;
+  if (!h.includes('.') || /^[\d.]+$/.test(h) || BAD_HOST.test(h)) return null;
+  if (x.port && !['80', '443'].includes(x.port)) return null;
+  return `${x.scheme}://${h}${x.port ? ':' + x.port : ''}${x.rest.startsWith('/') ? x.rest : '/' + x.rest}`;
+};
+const get = async (u) => {           // follows up to 5 redirects, checking each one
+  for (let i = 0; i < 6; i++) {
+    const ok = safe(u); if (!ok) return { blocked: true };
+    const r = await this.helpers.httpRequest({ url: ok, method: 'GET', returnFullResponse: true,
+      ignoreHttpStatusErrors: true, disableFollowRedirect: true, timeout: 10000, encoding: 'text',
+      headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) card-scan', Accept: 'text/html,text/vcard,*/*' } });
+    const loc = r.headers && (r.headers.location || r.headers.Location);
+    if (r.statusCode >= 300 && r.statusCode < 400 && loc) { u = resolve(loc, ok); continue; }
+    const body = typeof r.body === 'string' ? r.body : Buffer.isBuffer(r.body) ? r.body.toString('utf8') : JSON.stringify(r.body ?? '');
+    return { status: r.statusCode, url: ok, type: String(r.headers['content-type'] || ''), body: body.slice(0, 400000) };
+  }
+  return { blocked: true };
+};
+// ---- vCard / MeCard -> the same shape Claude returns for a card
+const splitPhone = v => {
+  const d = String(v).replace(/[^\d+]/g, ''), plus = d.startsWith('+'), n = d.replace(/\D/g, '');
+  if (!n) return null;
+  if (!plus || (n.length === 11 && n[0] === '1')) return { callingCode: '+1', number: n.replace(/^1(?=\d{10}$)/, ''), countryCode: 'US', kind: 'other' };
+  const cc = n.length > 10 ? n.slice(0, n.length - 10) : '';
+  return { callingCode: cc ? '+' + cc : '+1', number: cc ? n.slice(cc.length) : n, countryCode: '', kind: 'other' };
+};
+const blank = () => ({ isBusinessCard: true, firstName: '', lastName: '', jobTitle: '', company: '', emails: [], phones: [],
+  website: '', linkedin: '', street: '', city: '', state: '', postcode: '', country: '', other: '' });
+const unesc = v => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+const vcard = text => {
+  const x = blank(); let fn = '';
+  const lines = text.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  for (const line of lines) {
+    const i = line.indexOf(':'); if (i < 0) continue;
+    const key = line.slice(0, i).split(';')[0].split('.').pop().toUpperCase(), params = line.slice(0, i).toUpperCase();
+    const val = line.slice(i + 1);
+    if (key === 'N') { const [l, f] = val.split(';'); x.lastName = unesc(l || ''); x.firstName = unesc(f || ''); }
+    else if (key === 'FN') fn = unesc(val);
+    else if (key === 'ORG') x.company = unesc(val.split(';')[0]);
+    else if (key === 'TITLE') x.jobTitle = unesc(val);
+    else if (key === 'EMAIL') x.emails.push(unesc(val));
+    else if (key === 'TEL') { const p = splitPhone(val.replace(/^tel:/i, '')); if (p) { p.kind = /FAX/.test(params) ? 'fax' : /CELL/.test(params) ? 'mobile' : /WORK/.test(params) ? 'office' : 'other'; x.phones.push(p); } }
+    else if (key === 'URL' || key === 'X-SOCIALPROFILE') { const u = unesc(val); if (/linkedin\.com/i.test(u)) x.linkedin = x.linkedin || u; else if (key === 'URL') x.website = x.website || u; }
+    else if (key === 'ADR') { const a = val.split(';').map(unesc); x.street = a[2] || ''; x.city = a[3] || ''; x.state = a[4] || ''; x.postcode = a[5] || ''; x.country = a[6] || ''; }
+    else if (key === 'NOTE') x.other = unesc(val).slice(0, 200);
+  }
+  if (!x.firstName && !x.lastName && fn) { const parts = fn.split(/\s+/); x.firstName = parts.shift() || ''; x.lastName = parts.join(' '); }
+  return x;
+};
+const mecard = text => {
+  const x = blank();
+  for (const part of text.replace(/^MECARD:/i, '').split(/;(?=[A-Z\-]+:)/)) {
+    const i = part.indexOf(':'); if (i < 0) continue;
+    const k = part.slice(0, i).toUpperCase(), v = part.slice(i + 1).replace(/;+$/, '').trim();
+    if (k === 'N') { const [l, f] = v.split(','); x.lastName = (l || '').trim(); x.firstName = (f || '').trim(); }
+    else if (k === 'EMAIL') x.emails.push(v);
+    else if (k === 'TEL') { const p = splitPhone(v); if (p) x.phones.push(p); }
+    else if (k === 'URL') { if (/linkedin\.com/i.test(v)) x.linkedin = v; else x.website = v; }
+    else if (k === 'ORG') x.company = v;
+    else if (k === 'TITLE') x.jobTitle = v;
+    else if (k === 'ADR') x.street = v;
+    else if (k === 'NOTE') x.other = v.slice(0, 200);
+  }
+  return x;
+};
+const done = (how, x, extra = {}) => [{ json: { how, x, ...extra } }];
+if (/^BEGIN:VCARD/i.test(raw)) return done('contact', vcard(raw));
+if (/^MECARD:/i.test(raw)) return done('contact', mecard(raw));
+let link = raw.replace(/^(?!https?:\/\/)/i, 'https://');
+const host = (parse(link) || {}).host || '';
+if (/(^|\.)linkedin\.com$/.test(host)) return done('linkedin', { ...blank(), linkedin: link });
+const page = await get(link).catch(e => ({ error: String(e.message || e).slice(0, 120) }));
+if (page.blocked) return done('blocked', blank(), { link });
+if (page.error || !page.status || page.status >= 400) return done('failed', blank(), { link, why: page.error || ('HTTP ' + page.status) });
+if (/^\s*BEGIN:VCARD/i.test(page.body)) return done('contact', vcard(page.body), { link });
+// The page may offer a contact file ("Save contact"): read that exactly.
+const hrefs = [...page.body.matchAll(/href\s*=\s*["']([^"']+)["']/gi)].map(m => m[1].replace(/&amp;/g, '&'));
+const vcf = hrefs.find(h => /\.vcf(\?|#|$)|vcard/i.test(h) && !/^(javascript|data):/i.test(h));
+if (vcf) {
+  const f = await get(resolve(vcf, page.url)).catch(() => ({}));
+  if (f.body && /^\s*BEGIN:VCARD/i.test(f.body)) return done('contact', vcard(f.body), { link });
+}
+// Otherwise Claude reads the page's visible text.
+const text = page.body.replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, ' ')
+  .replace(/<a\s[^>]*href\s*=\s*["']([^"']+)["'][^>]*>/gi, ' [link: $1] ')
+  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim().slice(0, 20000);
+if (text.length < 20) return done('failed', blank(), { link, why: 'empty page' });
+const body = { model: MODEL, 'max_tokens': 8000,
+  output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } }, fallbacks: 'default',
+  messages: [{ role: 'user', content: [{ type: 'text', text: `Page address: ${page.url}\n\nPage text:\n${text}` }, { type: 'text', text: PROMPT }] }] };
+return [{ json: { how: 'claude', link, body } }];
+""".replace("SCHEMA", json.dumps(CARD_SCHEMA)).replace("PROMPT", json.dumps(LINK_PROMPT)).replace("MODEL", json.dumps(MODEL)))
+if_true("Ask Claude?", "={{ $json.how === 'claude' }}")
+
 # ---------------------------------------------------------------- 3. tidy + duplicate check
 code("Tidy details", r"""
 // Normalise what Claude read (or nothing, if no photo) and build Twenty look-up filters.
 let x = {}, readStatus = 'nophoto';
-if ($('Claude reads card').isExecuted) {
+const viaLink = $('Read the link').isExecuted ? $('Read the link').first().json : null;
+if (viaLink && viaLink.how !== 'claude') {
+  x = viaLink.x;
+  readStatus = { contact: 'link', linkedin: 'linkedin', blocked: 'linkblocked', failed: 'linkfail' }[viaLink.how] || 'linkfail';
+} else if ($('Claude reads card').isExecuted) {
   const r = $('Claude reads card').first().json;
   const t = (r.content || []).find(b => b.type === 'text');
   if (r.stop_reason === 'end_turn' && t) {
     try { x = JSON.parse(t.text); readStatus = x.isBusinessCard === false ? 'unreadable' : 'ok'; }
     catch (e) { readStatus = 'error'; }
   } else { readStatus = 'error'; }
+  if (viaLink) { readStatus = readStatus === 'ok' ? 'link' : 'linkfail'; if (readStatus === 'linkfail') x = {}; }
 }
 // A file was attached but none of it was a photo (e.g. a PDF picked by mistake).
 if (readStatus === 'nophoto' && Object.keys($('Card scan form').first().binary ?? {}).length) readStatus = 'notphoto';
@@ -269,13 +407,19 @@ const CSS = CSSJSON;
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const both = t.sides.includes('front') && t.sides.includes('back');
 const titles = { ok: both ? 'Read from front and back' : 'Claude read the card', nophoto: 'No photo',
-  notphoto: "That file wasn't a photo", unreadable: "Couldn't read the photo", error: 'Reading the card failed' };
+  notphoto: "That file wasn't a photo", unreadable: "Couldn't read the photo", error: 'Reading the card failed',
+  link: 'Read from their link', linkedin: 'LinkedIn link saved', linkfail: "Couldn't read that link",
+  linkblocked: "That link can't be opened" };
 const msgs = {
   ok: "Check each box and fix anything that's wrong. Empty boxes weren't on the card.",
   nophoto: 'Type the details below.',
   notphoto: 'Type the details below, or go back and take a photo of the card.',
   unreadable: 'It was blurry or not a card. Type the details below, or go back and retake it.',
   error: 'Type the details below, or go back and try again.',
+  link: "Check each box and fix anything that's wrong. Empty boxes weren't on their card.",
+  linkedin: "LinkedIn doesn't share details with other apps. Type their name and anything else you know below.",
+  linkfail: 'The page gave nothing to read. Type the details below.',
+  linkblocked: 'Only public web addresses are opened, for safety. Type the details below.',
 };
 const fields = [{ fieldType: 'html', elementName: 'status', html: `<div><h4>${esc(titles[t.readStatus])}</h4><p>${esc(msgs[t.readStatus])}</p></div>` }];
 const personLabel = p => {
@@ -293,7 +437,7 @@ if (people.length) fields.push({ fieldLabel: 'Save as', fieldName: 'saveAs', fie
   fieldOptions: { values: personOptions.map(o => ({ option: o })) }, defaultValue: personOptions[0] });
 const note = [form.metAt ? `Met at: ${form.metAt}` : '', d.other].filter(Boolean).join('\n');
 const f = (label, name, value, type = 'text', placeholder = '') => {
-  if (!value && t.readStatus === 'ok') placeholder = 'Not on the card';
+  if (!value && (t.readStatus === 'ok' || t.readStatus === 'link')) placeholder = 'Not on the card';
   return { fieldLabel: label, fieldName: name, fieldType: type, defaultValue: value ?? '', ...(placeholder ? { placeholder } : {}) };
 };
 const h3 = (name, text) => ({ fieldType: 'html', elementName: name, html: `<h3>${text}</h3>` });
@@ -765,7 +909,12 @@ node("Saved", "n8n-nodes-base.form", 2.5, {
 link("Card scan form", "Photo attached?")
 link("Photo attached?", "Split photos", 0)
 link("Split photos", "Shrink photo")
-link("Photo attached?", "Tidy details", 1)
+link("Photo attached?", "QR link?", 1)
+link("QR link?", "Read the link", 0)
+link("QR link?", "Tidy details", 1)
+link("Read the link", "Ask Claude?")
+link("Ask Claude?", "Claude reads card", 0)
+link("Ask Claude?", "Tidy details", 1)
 link("Shrink photo", "Build Claude request")
 link("Build Claude request", "Claude reads card")
 link("Claude reads card", "Tidy details")
