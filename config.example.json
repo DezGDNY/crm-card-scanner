@@ -10,7 +10,8 @@
     "anthropic": {
       "id": "PASTE-CREDENTIAL-ID",
       "name": "Anthropic card-scan"
-    }
+    },
+    "ntfy": null
   },
   "attachmentFileFieldId": "PASTE-THE-ATTACHMENT-FILE-FIELD-ID",
   "model": "claude-opus-5-5",
@@ -42,7 +43,9 @@
     "website": null,
     "address": null,
     "source": null,
-    "addedBy": null
+    "addedBy": null,
+    "metThrough": null,
+    "cardsGiven": null
   },
   "followUp": {
     "assigneeMemberId": "PASTE-YOUR-WORKSPACE-MEMBER-ID",
@@ -54,6 +57,12 @@
       "id": "PASTE-CREDENTIAL-ID",
       "name": "Google Calendar follow-ups"
     }
+  },
+  "keepInTouch": {
+    "quietDays": 60,
+    "perDay": 3,
+    "everyDays": 7,
+    "leaveOut": []
   },
   "googleContacts": {
     "defaultYes": false,

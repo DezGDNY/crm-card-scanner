@@ -5,13 +5,20 @@ Take a photo of the card (front, and back if it has one), Claude reads it, you c
 and the person (and their company) is saved to Twenty. No card? Skip the photos and type the
 details in instead.
 
-It runs entirely inside [n8n](https://n8n.io) as one workflow built from n8n's own Form nodes:
+Three optional tools go with it: **follow-ups** in your calendar, **keep in touch** (who you haven't
+contacted in a while), and a weekly **duplicate list**. Use only the ones you want.
+
+It runs entirely inside [n8n](https://n8n.io), as workflows built from n8n's own nodes:
 no extra server, no app to install. Save the page to your phone's home screen and it behaves
 like an app.
 
 | Scan | Scan (dark) | Check | Saved |
 |---|---|---|---|
 | ![Scan screen, light theme](docs/screenshots/1-scan-light.png) | ![Scan screen, dark theme](docs/screenshots/2-scan-dark.png) | ![Check the details screen](docs/screenshots/3-check.png) | ![Saved to Twenty screen](docs/screenshots/4-saved.png) |
+
+| Introduced by, cards given | Keep in touch | Duplicates |
+|---|---|---|
+| ![Saved page with the introducer and the card given](docs/screenshots/7-introduced-by.png) | ![Keep in touch page](docs/screenshots/5-keep-in-touch.png) | ![Possible duplicates page](docs/screenshots/6-duplicates.png) |
 
 *Screenshots use made-up test data.*
 
@@ -60,6 +67,11 @@ Twenty), so it appears in your phone's Contacts app. It is skipped when any of t
 phone numbers is already in your contacts (phones are compared by their last 10 digits, so formatting
 doesn't matter). A Google problem never stops the Twenty save; the Saved page says what happened.
 
+**Optional: who introduced you, and which card you gave.** The Check page can also ask *Introduced by* (a list
+of everyone in Twenty, saved as a link between the two people) and *Gave them my card* (for people with
+more than one business card). Someone already saved as the introducer is never replaced, and cards given
+add up over time.
+
 Two small companion workflows keep follow-ups going:
 
 - **Calendar sync** (every 5 minutes): edit a task in Twenty and its event follows; delete the task and
@@ -68,15 +80,36 @@ Two small companion workflows keep follow-ups going:
 - **Morning push** (8:30): if any tasks are due or overdue, one [ntfy](https://ntfy.sh) notification
   with the **count only**, so no names pass through the public relay. Tapping it opens your tasks.
 
+### Keep in touch (optional)
+
+The morning push can also look for people you haven't contacted in a while (60 days unless you change
+it). "Contact" means a note on the person or a finished task about them; emails and meetings are not
+counted.
+
+- Each morning it makes a **"Keep in touch: <name>"** task for the longest-quiet people, never more than
+  a set number open at once (3 unless you change it), so they can't pile up.
+- **Done** takes the person off the list until they go quiet again. **Deleting** the task means "not
+  now": they can come back after a week.
+- The whole list is on a page at `/webhook/keep-in-touch`. You can link to it from Twenty's side menu,
+  or show it inside a Twenty dashboard.
+
+### Weekly duplicate list (optional)
+
+Every Monday at 8:45 it looks for people and companies that seem to be in Twenty twice: same email, same
+phone with a shared name, same name at the same company, same website. If it finds any, you get one push
+with the count; the list is at `/webhook/contact-duplicates`. It changes nothing: you merge them in Twenty.
+
+### Themes
+
 Light and dark themes: the page follows the phone's setting; the Light / Dark switch reloads the
 page with `?theme=light` or `?theme=dark`. n8n pages can't store anything, so to keep a theme, save
 that URL as your home-screen shortcut.
 
 ## Requirements
 
-- **n8n** 2.x, self-hosted (built and tested on 2.49.8). The official Docker image includes the
+- **n8n**, self-hosted (tested on 3.7.6; earlier versions of the card scan ran on 2.49.8). The official Docker image includes the
   image library the *Edit Image* node needs.
-- **Twenty** with API access (tested on v2.65.0).
+- **Twenty** with API access (tested on v2.68.1).
 - For phone contacts (optional): a **Google account** whose contacts sync to your phone.
 - For follow-ups (optional): a **Google Calendar** you can sign in to from n8n, and the
   [ntfy](https://ntfy.sh) app on your phone.
@@ -104,6 +137,11 @@ that URL as your home-screen shortcut.
      → ⋮ → *Show API values*) must match the `value`s in the config; `label`s are what the page shows.
    - `website` (a **Links** field) and `address` (an **Address** field): when these are `null`, the
      website and address are written into the note instead, so nothing is lost.
+   - `metThrough`: a **Relation** field on People that points to People, where each person has *one*
+     introducer. API name `metThrough`. In the config:
+     `"metThrough": { "field": "metThrough", "label": "Introduced by" }`
+   - `cardsGiven`: a **Multi-select** field on People, one option per business card you hand out:
+     `"cardsGiven": { "field": "cardsGiven", "label": "Gave them my card", "options": [{ "label": "Design studio", "value": "STUDIO" }] }`
    - `source` / `addedBy`: **Text** fields stamped with a fixed value on new people.
 5. **Configure and build.**
    ```sh
@@ -169,13 +207,41 @@ Leave `followUp` out of `config.json` and the Check page has no follow-up fields
    starts with an *Error Trigger*) and every workflow here runs it when it fails. n8n only accepts an
    error workflow that is active.
 
+### Keep in touch, duplicates (optional)
+
+Both read the `followUp` section of `config.json`, so set up *Follow-ups* above first. (The duplicate list
+uses only its `timezone` and `ntfyTopicUrl`.) Your Twenty key's role needs to read People, Companies, Note
+targets, Tasks and Task targets, and to add Tasks and Task targets.
+
+- **Keep in touch.** Part of the morning push. Fill in `keepInTouch`, run `python build_followup_jobs.py`
+  again and import `followup-morning-push.workflow.json` in place of the old one:
+
+  | `keepInTouch` key | What it is |
+  |---|---|
+  | `quietDays` | Days without contact before someone is suggested |
+  | `perDay` | The most keep-in-touch tasks open at once |
+  | `everyDays` | Days before someone comes back after you delete their task |
+  | `leaveOut` | Ids of people never to suggest, e.g. yourself (the id is in the address of their Twenty page) |
+
+  Set `keepInTouch` to `null` and the push only counts your follow-ups, as before.
+- **Duplicate list.** `python build_contact_duplicates.py`, import `contact-duplicates.workflow.json` and
+  activate it. Two records that really are different? Add their ids to `NOT_DUPLICATES` at the top of the
+  script and rebuild.
+- **A push service with a login** (such as your own ntfy server): create a *Header Auth* credential for it in
+  n8n and put its id and name in `credentials.ntfy`. Leave that `null` for a public ntfy.sh topic.
+
+Already using an earlier version? Your `config.json` keeps working: every new feature stays off until you add
+its setting.
+
 ## Security and privacy
 
-- **Keep the form private.** The form has no login: anyone who can reach the URL can add contacts
-  to your CRM and spend your API credit. Put n8n on a private network (a VPN such as Tailscale) or
+- **Keep the pages private.** They have no login: anyone who can reach the form pages can add to your CRM,
+  spend your API credit and, with *Introduced by* on, see your contacts' names. The keep-in-touch
+  and duplicates pages list contacts to anyone who opens them. Put n8n on a private network (a VPN such as Tailscale) or
   behind an authenticating proxy. Do not expose it to the open internet as-is.
 - **Card photos are sent to Anthropic** for reading. They are kept in Twenty only if you choose
   *Yes* on the first page.
+- **Pushes hold counts only**, never names.
 - **Run history.** With `saveSuccessfulRuns: false`, n8n does not keep successful runs (which would
   include the photos and contact details). Failed runs are kept so you can debug them.
 - A review page left open saves nothing; it ends as "Nothing saved" after 24 hours.
@@ -186,11 +252,19 @@ Leave `followUp` out of `config.json` and the Check page has no follow-up fields
 
 ## How it's built
 
-`build_card_scan.py` generates the whole workflow (54 nodes with follow-ups, phone contacts and QR links) from code, so the workflow JSON is
-never edited by hand: change the script or the config, rebuild, re-import. `card_scan_theme.py`
+`build_card_scan.py` generates the whole card-scan workflow (55 nodes with everything on) from code, and the other
+`build_*.py` scripts do the same for theirs, so the workflow JSON is never edited by hand: change the script or the config, rebuild, re-import. `card_scan_theme.py`
 holds all the CSS. n8n strips classes and scripts from form HTML, so the first two screens are
 styled purely from n8n's own markup; the Saved screen is custom HTML. `DESIGN.md` documents the
 design system (colours, type, components, rules).
+
+The rules for keep in touch and duplicates are plain JavaScript files with their own tests (made-up
+people only). Run them with Node:
+
+```sh
+node test_keep_in_touch.js
+node test_find_duplicates.js
+```
 
 Things worth knowing if you change it:
 

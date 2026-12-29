@@ -33,7 +33,7 @@ CRED_ANTHROPIC = {"httpHeaderAuth": CFG["credentials"]["anthropic"]}
 ATTACHMENT_FILE_FIELD_ID = CFG["attachmentFileFieldId"]  # attachment.file (FILES) field metadata id
 MODEL = CFG.get("model", "claude-opus-5-5")
 # Optional custom Person fields in your Twenty; null = not used (website/address then go in the note).
-PF = {k: CFG.get("personFields", {}).get(k) for k in ("tags", "website", "address", "source", "addedBy")}
+PF = {k: CFG.get("personFields", {}).get(k) for k in ("tags", "website", "address", "source", "addedBy", "cardsGiven", "metThrough")}
 TAG_FIELD = PF["tags"]["field"] if PF["tags"] else None
 # Optional follow-up: a Twenty task (due date, assigned to you) + an all-day Google Calendar event.
 # null/absent = the Check page has no follow-up fields.
@@ -137,7 +137,7 @@ const out = Object.keys(item.binary ?? {})
 out.sort((a, b) => (a.json.side === 'front' ? 0 : 1) - (b.json.side === 'front' ? 0 : 1));
 return out;
 """)
-node("Shrink photo", "n8n-nodes-base.editImage", 1, {
+node("Shrink photo", "n8n-nodes-base.editImage", 2, {
     "operation": "resize",
     "dataPropertyName": "data",
     "width": 2000, "height": 2000, "resizeOption": "onlyIfLarger",
@@ -173,7 +173,8 @@ PROMPT = (
     "firstName = first given name, lastName = surname; put middle names or nicknames in 'other'. "
     "Phones: 'number' = digits only, without the country code; 'callingCode' like '+1'; "
     "'countryCode' = ISO 3166 alpha-2 like 'US'. A 10-digit number with no country shown is +1 / US. "
-    "'website' as printed. 'country' as a full English name; if the address is clearly in the "
+    "'website' as printed. 'linkedin' = only a LinkedIn address or profile path that is printed (linkedin.com/in/... or "
+    "in/...); any other handle such as @name goes in 'other'. 'country' as a full English name; if the address is clearly in the "
     "United States, use 'United States'. 'other' = anything else worth keeping (tagline, middle "
     "name, social handles), one short line. Set isBusinessCard to false if the photo is not a "
     "business card or is too blurry to read."
@@ -366,6 +367,12 @@ const s = v => (typeof v === 'string' ? v.trim() : '');
 const emails = (x.emails || []).map(e => s(e).toLowerCase()).filter(e => /.+@.+\..+/.test(e));
 const phones = (x.phones || []).filter(p => p && p.kind !== 'fax' && s(p.number))
   .map(p => `${s(p.callingCode) || '+1'} ${s(p.number).replace(/\D/g, '')}`);
+// Only a real LinkedIn address goes in the LinkedIn box; any other handle (@name) moves to the note.
+let li = s(x.linkedin), more = s(x.other);
+if (li && !/(^|[\/.])linkedin\.com\/\S+$/i.test(li) && !/^\/?in\/[^\s\/]+\/?$/i.test(li)) {
+  if (!more.toLowerCase().includes(li.toLowerCase())) more = [more, `Social: ${li}`].filter(Boolean).join('; ');
+  li = '';
+}
 const site = s(x.website).replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
 const FREE = ['gmail.com','googlemail.com','yahoo.com','hotmail.com','outlook.com','live.com','icloud.com',
   'me.com','aol.com','proton.me','protonmail.com','msn.com','comcast.net','verizon.net'];
@@ -374,8 +381,8 @@ if (!domain && emails[0]) { const d = emails[0].split('@')[1]; if (!FREE.include
 const d = {
   firstName: s(x.firstName), lastName: s(x.lastName), jobTitle: s(x.jobTitle), company: s(x.company),
   email: emails[0] || '', email2: emails[1] || '', phone: phones[0] || '', phone2: phones[1] || '',
-  website: site, linkedin: s(x.linkedin), street: s(x.street), city: s(x.city), state: s(x.state),
-  postcode: s(x.postcode), country: s(x.country), other: s(x.other),
+  website: site, linkedin: li, street: s(x.street), city: s(x.city), state: s(x.state),
+  postcode: s(x.postcode), country: s(x.country), other: more,
 };
 const q = v => '"' + v.replace(/["\\]/g, '') + '"';
 // Nothing to look up: filters that can never match (Twenty rejects a nil-UUID id filter).
@@ -395,6 +402,17 @@ twenty("Find people", "GET", f"{TWENTY}/rest/people",
 twenty("Find companies", "GET", f"{TWENTY}/rest/companies",
        query=[("filter", "={{ $('Tidy details').first().json.companyFilter }}"), ("limit", "5")])
 
+# Optional: everyone in Twenty, for the "Introduced by" list (60 per call, Twenty's page size). If this read fails
+# the scan goes on and the box is simply left out: it must never cost you a scanned card.
+if PF["metThrough"]:
+    twenty("Read everyone", "GET", f"{TWENTY}/rest/people", query=[("limit", "60"), ("depth", "0")])
+    nodes[-1].update({"executeOnce": True, "onError": "continueRegularOutput"})
+    nodes[-1]["parameters"]["options"]["pagination"] = {"pagination": {
+        "paginationMode": "updateAParameterInEachRequest",
+        "parameters": {"parameters": [{"type": "qs", "name": "starting_after", "value": "={{ $response.body.pageInfo.endCursor }}"}]},
+        "paginationCompleteWhen": "other", "completeExpression": "={{ !$response.body.pageInfo.hasNextPage }}",
+        "limitPagesFetched": True, "maxRequests": 50}}
+
 # ---------------------------------------------------------------- 4. review page
 code("Prepare review", r"""
 const t = $('Tidy details').first().json, d = t.d;
@@ -404,6 +422,8 @@ const form = $('Card scan form').first().json;
 const theme = ['light', 'dark'].includes(form.theme) ? form.theme : 'auto';
 const themeQ = theme === 'auto' ? '' : `?theme=${theme}`;
 const CSS = CSSJSON;
+const CARDS = CARDSJSON;  // optional: which of your own cards you gave (null = not asked)
+const INTRO = INTROJSON;  // optional: who introduced you (null = not asked)
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const both = t.sides.includes('front') && t.sides.includes('back');
 const titles = { ok: both ? 'Read from front and back' : 'Claude read the card', nophoto: 'No photo',
@@ -440,6 +460,19 @@ const f = (label, name, value, type = 'text', placeholder = '') => {
   if (!value && (t.readStatus === 'ok' || t.readStatus === 'link')) placeholder = 'Not on the card';
   return { fieldLabel: label, fieldName: name, fieldType: type, defaultValue: value ?? '', ...(placeholder ? { placeholder } : {}) };
 };
+// "Introduced by": everyone by name; people who share a name also show their job title or email.
+const everyone = INTRO ? $('Read everyone').all().flatMap(i => (i.json.data || {}).people || []) : [];
+const tidy = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+const nameOf = p => tidy(`${p.name?.firstName ?? ''} ${p.name?.lastName ?? ''}`) || tidy(p.emails?.primaryEmail);
+const times = {}; everyone.forEach(p => { times[nameOf(p)] = (times[nameOf(p)] || 0) + 1; });
+const used = new Set(['No one']);
+const introducers = everyone.filter(nameOf).sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map(p => {
+  let label = nameOf(p);
+  if (times[label] > 1) label = `${label} (${tidy(p.jobTitle) || tidy(p.emails?.primaryEmail) || 'no details'})`;
+  for (let base = label, n = 2; used.has(label); n++) label = `${base} #${n}`;
+  used.add(label);
+  return { id: p.id, name: nameOf(p), label };
+});
 const h3 = (name, text) => ({ fieldType: 'html', elementName: name, html: `<h3>${text}</h3>` });
 fields.push(
   h3('gName', 'Name'), f('First name', 'firstName', d.firstName), f('Last name', 'lastName', d.lastName),
@@ -451,6 +484,14 @@ fields.push(
   h3('gAddress', 'Address'), f('Street', 'street', d.street), f('City', 'city', d.city), f('State / region', 'state', d.state),
   f('Postcode', 'postcode', d.postcode), f('Country', 'country', d.country),
   h3('gNote', 'Note'), f('Anything else', 'note', note, 'textarea'),
+  // Optional: who introduced you (a link to another Person).
+  ...(introducers.length ? [h3('gIntro', 'Introduction'),
+    { fieldLabel: INTRO.label, fieldName: 'introducedBy', fieldType: 'dropdown', defaultValue: 'No one',
+      fieldOptions: { values: ['No one', ...introducers.map(x => x.label)].map(o => ({ option: o })) } }] : []),
+  // Optional: which of your own cards you gave them (a Person multi-select).
+  ...(CARDS ? [h3('gCards', 'Your card'),
+    { fieldLabel: CARDS.label, fieldName: 'cardsGiven', fieldType: 'checkbox',
+      fieldOptions: { values: CARDS.options.map(o => ({ option: o.label })) } }] : []),
   ...(FOLLOW ? [h3('gFollow', 'Follow-up'),
     { fieldLabel: 'Next step', fieldName: 'nextStep', fieldType: 'text', placeholder: 'e.g. Send the proposal' },
     { fieldLabel: 'Follow up', fieldName: 'followUp', fieldType: 'dropdown', defaultValue: 'No reminder',
@@ -465,11 +506,12 @@ fields.push(
 );
 const pair = ['firstName', 'lastName'].map(n => fields.findIndex(x => x.fieldName === n));
 const reviewCss = CSS.review[theme] + `.inputs-wrapper>div:has(#field-${pair[0]}),.inputs-wrapper>div:has(#field-${pair[1]}){grid-column:auto}`;
-return [{ json: { reviewFields: fields, people, companies, personOptions, theme, themeQ,
+return [{ json: { reviewFields: fields, people, companies, personOptions, introducers, theme, themeQ,
                   css: { review: reviewCss, saved: CSS.saved[theme] } } }];
 """.replace("CSSJSON", json.dumps({p: {m: theme_css(p, m) for m in ("auto", "light", "dark")} for p in ("review", "saved")}))
    .replace("FORM_URL", FORM_URL).replace("FOLLOW ?", "true ?" if FU else "false ?")
    .replace("CONTACTS ?", "true ?" if GC else "false ?")
+   .replace("CARDSJSON", json.dumps(PF["cardsGiven"])).replace("INTROJSON", json.dumps(PF["metThrough"]))
    .replace("CONTACT_DEFAULT", "Yes" if GC and GC.get("defaultYes") else "No"))
 
 node("Review page", "n8n-nodes-base.form", 2.5, {
@@ -517,13 +559,16 @@ twenty("Companies by typed details", "GET", f"{TWENTY}/rest/companies",
        query=[("filter", "={{ $('Check again').first().json.companyFilter }}"), ("limit", "5")])
 
 code("Plan the save", r"""
-const r = $('Review page').first().json;
+const r = { ...$('Review page').first().json };
 const prep = $('Prepare review').first().json;
 const form = $('Card scan form').first().json;
 const s = v => (typeof v === 'string' ? v.trim() : '');
 const PF = PFJSON;  // optional custom Person fields (null = not used)
 const TAG = PF.tags ? Object.fromEntries(PF.tags.options.map(o => [o.label, o.value])) : {};
 const chosen = PF.tags ? [].concat(form[PF.tags.field] || []).map(v => TAG[v]).filter(Boolean) : [];
+const CARD = PF.cardsGiven ? Object.fromEntries(PF.cardsGiven.options.map(o => [o.label, o.value])) : {};
+const cardLabels = PF.cardsGiven ? [].concat(r.cardsGiven || []).filter(v => CARD[v]) : [];
+const cards = cardLabels.map(v => CARD[v]);
 const phone = v => {
   v = s(v); if (!v) return null;
   const m = v.match(/^\+(\d{1,3})[\s-]*(.*)$/);
@@ -533,6 +578,12 @@ const phone = v => {
   return number ? { number, callingCode: calling, countryCode: cc } : null;
 };
 const url = v => { v = s(v); return v ? v.replace(/^(?!https?:\/\/)/i, 'https://') : ''; };
+// Twenty refuses the whole person if one link is not a real address, so such an entry is kept in the note instead.
+if (/^\/?in\/[^\s\/]+\/?$/i.test(s(r.linkedin))) r.linkedin = 'https://www.linkedin.com/' + s(r.linkedin).replace(/^\//, '');
+const isLink = v => /^https?:\/\/([\p{L}\p{N}]([\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(\p{L}{2,}|xn--[a-z0-9-]+)(:\d+)?([\/?#]\S*)?$/iu.test(url(v));
+const notLinks = [];
+for (const [k, label] of [['linkedin', 'LinkedIn'], ['website', 'Website']])
+  if (s(r[k]) && !isLink(r[k])) { notLinks.push(`${label}, as written: ${s(r[k])}`); r[k] = ''; }
 const bare = v => s(v).replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase();
 const emails = [s(r.email).toLowerCase(), s(r.email2).toLowerCase()].filter(Boolean);
 const phones = [phone(r.phone), phone(r.phone2)].filter(Boolean);
@@ -548,6 +599,12 @@ const emailOwner = byEmail.find(x => [x.emails?.primaryEmail, ...(x.emails?.addi
   .some(e => emails.includes(s(e).toLowerCase())));
 const existing = chosenPerson || emailOwner || null;
 const foundByEmail = !chosenPerson && !!emailOwner;
+
+// Who introduced you: the one picked, unless that is this same person. An introducer already saved is kept.
+const intro = PF.metThrough ? prep.introducers.find(x => x.label === [].concat(r.introducedBy ?? [])[0] && x.id !== existing?.id) || null : null;
+const introKey = PF.metThrough ? PF.metThrough.field + 'Id' : '';
+const introKept = !!(intro && existing && existing[introKey]);
+const introducer = intro && { name: intro.name, saved: !introKept || existing[introKey] === intro.id };
 
 // Which company? Exact (case-insensitive) name match, or the same website domain, among the
 // companies found on the card or by the typed details; else create one.
@@ -576,6 +633,8 @@ if (!existing) {
     linkedinLink: r.linkedin ? { primaryLinkUrl: url(r.linkedin) } : undefined,
     ...(PF.address && Object.values(addr).some(Boolean) ? { [PF.address]: addr } : {}),
     ...(PF.tags ? { [PF.tags.field]: chosen } : {}),
+    ...(PF.cardsGiven && cards.length ? { [PF.cardsGiven.field]: cards } : {}),
+    ...(intro ? { [introKey]: intro.id } : {}),
     ...(PF.source ? { [PF.source.field]: PF.source.value } : {}),
     ...(PF.addedBy ? { [PF.addedBy.field]: PF.addedBy.value } : {}),
   };
@@ -604,6 +663,9 @@ if (!existing) {
   if (PF.address && !s(a.addressStreet1) && !s(a.addressCity) && Object.values(addr).some(Boolean)) personBody[PF.address] = addr;
   if (PF.tags) personBody[PF.tags.field] = [...new Set([...(e[PF.tags.field] || []), ...chosen])];
   if (PF.source && !s(e[PF.source.field])) personBody[PF.source.field] = PF.source.value;
+  if (intro && !introKept) personBody[introKey] = intro.id;
+  // Cards given add up over time (never removed): a second meeting may bring the other card.
+  if (PF.cardsGiven && cards.length) personBody[PF.cardsGiven.field] = [...new Set([...(e[PF.cardsGiven.field] || []), ...cards])];
 }
 for (const k of Object.keys(personBody)) if (personBody[k] === undefined) delete personBody[k];
 
@@ -619,7 +681,8 @@ const who = `${s(whoName.firstName) || s(r.firstName)} ${s(whoName.lastName) || 
 // With no website/address field configured, those details are kept in the note instead.
 const extra = [!PF.website && s(r.website) ? `Website: ${s(r.website)}` : '',
   !PF.address && Object.values(addr).some(Boolean) ? `Address: ${Object.values(addr).filter(Boolean).join(', ')}` : ''];
-const lines = [s(r.note), ...extra, `Added from a business card on ${today}.`].filter(Boolean);
+const gave = cardLabels.length ? `Gave them my ${cardLabels.length > 1 ? 'cards' : 'card'}: ${cardLabels.join(' and ')}.` : '';
+const lines = [s(r.note), ...notLinks, ...extra, intro ? `Introduced by ${intro.name}.` : '', gave, `Added from a business card on ${today}.`].filter(Boolean);
 
 // Follow-up: a task when there is a next step or a date; a calendar event only when there is a date.
 const FU = FUJSON;
@@ -668,7 +731,7 @@ return [{ json: {
   noteBlocknote: blocks(lines),
   follow,
   keepCard: [].concat(form.keepCard ?? []).includes('Yes') && $('Build Claude request').isExecuted,
-  who,
+  who, cardLabels, introducer,
 } }];
 """.replace("PFJSON", json.dumps(PF)).replace("FUJSON", FU_JS).replace("CONTACTS_ON", "true" if GC else "false"))
 
@@ -840,6 +903,8 @@ ICON = {
     "nophoto": '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 6l18 13"/>',
     "task": '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     "calendar": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    "intro": '<circle cx="8" cy="8" r="3.5"/><path d="M2 20c0-3.6 2.7-6.5 6-6.5s6 2.9 6 6.5M15 9h7M19 6l3 3-3 3"/>',
+    "card": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h6M6 14h9"/>',
     "contact": '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/>',
     "nocontact": '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3M4 3l16 18"/>',
     "nocal": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M3 5l18 16"/>',
@@ -869,6 +934,9 @@ const cname = s(r.company);
 if (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, 'New company, with this person as main contact']);
 else if (plan.companyId) did.push(['company', `Linked to ${esc(plan.companyName || cname)}`, 'Company already in Twenty']);
 did.push(['note', 'Note added', esc(plan.noteTitle)]);
+if (plan.introducer) did.push(plan.introducer.saved ? ['intro', `Introduced by ${esc(plan.introducer.name)}`, 'Saved on the person']
+  : ['intro', `Introduced by ${esc(plan.introducer.name)}: in the note only`, 'Someone else is already saved as their introducer', true]);
+if ((plan.cardLabels || []).length) did.push(['card', `Gave them your ${esc(plan.cardLabels.join(' and '))} card${plan.cardLabels.length > 1 ? 's' : ''}`, 'Saved on the person']);
 const photos = $('Attach to person').isExecuted ? $('Attach to person').all().length : 0;
 const taken = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.length : 0;
 if (photos) did.push(['photo', `${photos === 2 ? 'Front and back photos' : 'Card photo'} attached`, 'On the Files tab']);
@@ -920,7 +988,11 @@ link("Build Claude request", "Claude reads card")
 link("Claude reads card", "Tidy details")
 link("Tidy details", "Find people")
 link("Find people", "Find companies")
-link("Find companies", "Prepare review")
+if PF["metThrough"]:
+    link("Find companies", "Read everyone")
+    link("Read everyone", "Prepare review")
+else:
+    link("Find companies", "Prepare review")
 link("Prepare review", "Review page")
 link("Review page", "Save?")
 link("Save?", "Check again", 0)

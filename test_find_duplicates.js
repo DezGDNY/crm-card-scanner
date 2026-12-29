@@ -1,0 +1,21 @@
+// Run: node test_find_duplicates.js   (made-up people only)
+const fs = require('fs'), assert = require('assert');
+const { f, page } = new Function(fs.readFileSync(__dirname + '/find_duplicates.js', 'utf8') + ';return {f:findDuplicates,page:duplicatesPage}')();
+const P = (id, first, last, o = {}) => ({ id, name: { firstName: first, lastName: last }, companyId: o.co || null, emails: { primaryEmail: o.em || '', additionalEmails: o.em2 || null }, phones: { primaryPhoneNumber: o.ph || '', primaryPhoneCallingCode: '+1', additionalPhones: o.ph2 || null } });
+const C = (id, name, url) => ({ id, name, domainName: { primaryLinkUrl: url || '' } });
+const ids = g => g.map(x => x.members.map(m => m.id).join('+'));
+const t = (what, got, want) => { assert.deepStrictEqual(got, want, what); console.log('ok  ' + what); };
+const co = [C('c1', 'Acme'), C('c2', 'Other')];
+t('same email, any case, main or extra', ids(f([P('a', 'Ann', 'Lee', { em: 'A@x.com' }), P('b', 'Annie', 'L', { em: 'z@x.com', em2: ['a@X.com'] })], co)), ['a+b']);
+t('same phone, written differently', ids(f([P('a', 'Ann', 'Lee', { ph: '(212) 555-0142' }), P('b', 'Ann', 'Li', { ph2: [{ number: '+1 212.555.0142' }] })], co)), ['a+b']);
+t('colleagues on one office line are not duplicates', ids(f([P('a', 'Ann', 'Lee', { ph: '2125550142', co: 'c1' }), P('b', 'Bob', 'Ray', { ph: '2125550142', co: 'c1' })], co)), []);
+t('same name, same company (accents ignored)', ids(f([P('a', 'José', 'Díaz', { co: 'c1' }), P('b', 'jose', 'Diaz ', { co: 'c1' })], co)), ['a+b']);
+t('same name, one without a company', ids(f([P('a', 'Ann', 'Lee', { co: 'c1' }), P('b', 'Ann', 'Lee')], co)), ['a+b']);
+t('same name at two companies is not a duplicate', ids(f([P('a', 'Ann', 'Lee', { co: 'c1' }), P('b', 'Ann', 'Lee', { co: 'c2' })], co)), []);
+t('empty records never match', ids(f([P('a', '', ''), P('b', '', ''), P('c', 'Ann', ''), P('d', 'Ann', '')], [C('x', ''), C('y', '')])), []);
+t('three in one group', ids(f([P('a', 'Ann', 'Lee', { em: 'q@x.com' }), P('b', 'A', 'B', { em: 'w@x.com' }), P('c', 'C', 'D', { em: 'q@x.com', em2: ['w@x.com'] })], co)), ['a+b+c']);
+t('companies: same website; same name without Inc/LLC', ids(f([], [C('1', 'Foo', 'https://www.foo.com/a'), C('2', 'Foo NYC', 'foo.com'), C('3', 'The Bar, Inc.'), C('4', 'bar LLC'), C('5', 'Baz')])), ['1+2', '3+4']);
+t('ignored pair stays quiet', ids(f([P('a', 'Ann', 'Lee', { em: 'q@x.com' }), P('b', 'Ann', 'Lee', { em: 'q@x.com' })], co, [['b', 'a']])), []);
+const h = page(f([P('a', '<img src=x onerror=alert(1)>', 'Lee', { em: 'q@x.com' }), P('b', 'Ann', '"Lee', { em: 'q@x.com' })], co), 'https://t', 'x');
+t('names are escaped on the page', [h.includes('<img'), h.includes('&#60;img')], [false, true]);
+t('empty page', page([], 'https://t', 'x').includes('No duplicates found'), true);

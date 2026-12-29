@@ -60,12 +60,394 @@
       }
     },
     {
-      "id": "0ebff5fc-736d-503c-b9da-9b16fb6f1169",
-      "name": "Anything due?",
+      "id": "39b79465-324d-5a65-8f02-629f837d29f6",
+      "name": "Page opened",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "keep-in-touch",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "0569b01b-2f28-5f6f-81ca-8aa076e981ad"
+    },
+    {
+      "id": "6e252dbf-55f5-5a88-ae8b-3bd0300ecc01",
+      "name": "Read people",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/people",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "60"
+            },
+            {
+              "name": "depth",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "starting_after",
+                    "value": "={{ $response.body.pageInfo.endCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pageInfo.hasNextPage }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "980765ad-d6b0-578f-b741-074c3f19741a",
+      "name": "Read companies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/companies",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "60"
+            },
+            {
+              "name": "depth",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "starting_after",
+                    "value": "={{ $response.body.pageInfo.endCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pageInfo.hasNextPage }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f6a97023-62b2-54bf-992e-94676cbff140",
+      "name": "Read noteTargets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/noteTargets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "60"
+            },
+            {
+              "name": "depth",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "starting_after",
+                    "value": "={{ $response.body.pageInfo.endCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pageInfo.hasNextPage }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "b8c9873c-39b7-55bb-9010-b3d402c61378",
+      "name": "Read taskTargets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/taskTargets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "60"
+            },
+            {
+              "name": "depth",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "starting_after",
+                    "value": "={{ $response.body.pageInfo.endCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pageInfo.hasNextPage }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "47075aea-2733-562a-bc4a-06d07ccf7f3e",
+      "name": "Read tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "60"
+            },
+            {
+              "name": "depth",
+              "value": "0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "starting_after",
+                    "value": "={{ $response.body.pageInfo.endCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pageInfo.hasNextPage }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "3af9b530-e0ef-5de4-bf2f-4d5bf197b3e4",
+      "name": "Read deleted tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://twenty-server:3000/rest/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "60"
+            },
+            {
+              "name": "depth",
+              "value": "0"
+            },
+            {
+              "name": "filter",
+              "value": "={{ 'deletedAt[gte]:\"' + $now.toUTC().minus({ days: 60 }).toISO() + '\"' }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "starting_after",
+                    "value": "={{ $response.body.pageInfo.endCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pageInfo.hasNextPage }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "41a08b18-161c-544e-af8d-0700b6c3a8b4",
+      "name": "Who has gone quiet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Who has gone quiet, and the tasks made for them. Pure functions: read lists, change nothing.\n// Last contact = newest note on the person, or a finished task about them; with neither, the day they were added.\n// Never picked: the ids in o.leaveOut, anyone with an open task, and for o.everyDays days anyone whose keep-in-touch task was deleted (\"not now\").\n// Picks: longest quiet first, never more than o.perDay keep-in-touch tasks open at once.\nconst KIT_TITLE = 'Keep in touch: ';\nfunction keepInTouch(d, now, o) {\n  const firm = new Map(d.companies.map(c => [c.id, c.name])), last = {}, busy = new Set(), skipped = {}, leaveOut = new Set(o.leaveOut || []);\n  const seen = (id, when, how) => { const t = Date.parse(when); if (id && t && !(last[id] && last[id].t >= t)) last[id] = { t, how }; };\n  const isKit = t => String(t.title || '').startsWith(KIT_TITLE);\n  // Our tasks also carry the person in their text, so one whose link to the person was never saved is still recognised.\n  const written = t => isKit(t) ? (/\\/object\\/person\\/([0-9a-f-]+)/i.exec((t.bodyV2 && t.bodyV2.markdown) || '') || [])[1] : '';\n  const about = {};\n  d.taskTargets.forEach(x => { if (x.targetPersonId) (about[x.taskId] = about[x.taskId] || new Set()).add(x.targetPersonId); });\n  const persons = t => [...new Set([...(about[t.id] || []), written(t)])].filter(Boolean);\n  d.noteTargets.forEach(x => seen(x.targetPersonId, x.createdAt, 'note'));\n  d.tasks.forEach(t => persons(t).forEach(id => t.status === 'DONE' ? seen(id, t.updatedAt, 'finished task') : busy.add(id)));\n  d.deletedTasks.filter(isKit).forEach(t => persons(t).forEach(id => {\n    if (t.status === 'DONE') return seen(id, t.deletedAt, 'finished task');\n    const back = Date.parse(t.deletedAt) + o.everyDays * 864e5;\n    if (back > now && !(skipped[id] > back)) skipped[id] = back;\n  }));\n  const quiet = d.people.filter(p => !leaveOut.has(p.id)).map(p => {\n    const n = p.name || {}, l = last[p.id] || { t: Date.parse(p.createdAt), how: '' };\n    return { id: p.id, t: l.t, how: l.how, days: Math.floor((now - l.t) / 864e5), detail: [p.jobTitle, firm.get(p.companyId)].filter(Boolean).join(', '),\n      label: [n.firstName, n.lastName].filter(Boolean).join(' ') || (p.emails || {}).primaryEmail || '(no name)', back: skipped[p.id] || 0 };\n  }).filter(p => p.days >= o.quietDays).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));\n  const next = quiet.filter(p => !busy.has(p.id) && !p.back);\n  const open = d.tasks.filter(t => isKit(t) && t.status !== 'DONE').length;\n  return { picks: next.slice(0, Math.max(0, o.perDay - open)), next, inTasks: quiet.filter(p => busy.has(p.id)), skipped: quiet.filter(p => !busy.has(p.id) && p.back) };\n}\n\nconst contactLine = (p, tz) => { const day = new Date(p.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: tz });\n  return p.how ? `Last contact ${day} (${p.how}), ${p.days} days ago` : `No contact written down since you added them on ${day}`; };\n\n// The task for one person. No due date: a dated task would also become a Google Calendar event.\nfunction kitTask(p, o, twentyUi, tz, assigneeId) {\n  const lines = [p.detail, contactLine(p, tz) + '.', `After you talk, set this task to Done. That keeps them off the list for ${o.quietDays} days.`,\n    `Not now? Delete this task. They can come back after ${o.everyDays} days.`, `Open the person in Twenty: ${twentyUi}/object/person/${p.id}`].filter(Boolean);\n  // Twenty's editor reads BlockNote JSON; markdown alone opens as a blank body (same shape as the card scan's tasks).\n  const uid = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));\n  const blocknote = JSON.stringify(lines.map(text => ({ id: uid(), type: 'paragraph', props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },\n    content: [{ type: 'text', text, styles: {} }], children: [] })));\n  return { title: KIT_TITLE + p.label, status: 'TODO', assigneeId, bodyV2: { markdown: lines.join('\\n\\n'), blocknote } };\n}\n\n// The words on the phone: counts only, never names (the push may pass through a public relay).\nfunction morningText(due, made) {\n  const lines = [due && `${due} follow-up${due === 1 ? '' : 's'} due or overdue.`, made && `${made} ${made === 1 ? 'person' : 'people'} to contact today.`].filter(Boolean);\n  return { title: due ? 'Follow-ups today' : 'Keep in touch', body: lines.join('\\n') + ' Tap to open your tasks in Twenty.' };\n}\n\n// The private page. Names come from cards and emails, so everything is escaped.\n// Inside a Twenty dashboard (a sandboxed frame) a plain click would open Twenty in a tab that inherits the sandbox: blank, no sign-in.\n// Ctrl/Cmd+click and the browser's own \"open in new tab\" are fine, so there the page says so and stops plain clicks.\nfunction keepInTouchPage(r, twentyUi, days, tz) {\n  const esc = s => String(s).replace(/[&<>\"']/g, c => `&#${c.charCodeAt(0)};`);\n  const date = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: tz });\n  const row = p => `<a href=\"${esc(twentyUi)}/object/person/${encodeURIComponent(p.id)}\" target=\"_blank\" rel=\"noopener\"><b>${esc(p.label)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ''}`\n    + `<span>${contactLine(p, tz)}</span>${p.back ? `<span>Back on ${date(p.back)}</span>` : ''}</a>`;\n  const block = (h, l) => l.length ? `<h2>${h}</h2><section>${l.map(row).join('')}</section>` : '';\n  const n = r.next.length + r.inTasks.length + r.skipped.length;\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Keep in touch</title><style>\n:root{color-scheme:light dark;--g:#F6EFE7;--c:#fff;--l:#E4D6C8;--i:#2A2420;--h:#5E5249;--a:#B53D17}\n@media(prefers-color-scheme:dark){:root{--g:#1A1512;--c:#26201C;--l:#4A3F38;--i:#F4ECE3;--h:#D2C6BA;--a:#FF9A78}}\nbody{margin:0;background:var(--g);color:var(--i);font:16px/1.45 Nunito,system-ui,sans-serif}main{max-width:430px;margin:auto;padding:18px 16px 32px}\nh1{font-size:28px;line-height:1.15;margin:0 0 6px}h2{font-size:18px;margin:18px 0 8px}p{margin:0 0 14px;color:var(--h)}section{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:2px 14px;margin:0 0 14px}\na{display:block;padding:12px 0;color:var(--a);overflow-wrap:anywhere;text-decoration:none}a+a{border-top:1px solid var(--l)}a b{text-decoration:underline}span{display:block;color:var(--h);font-size:14px}\n#tip{display:none;background:#FFF4E0;color:#2A2420;border:1px solid #F0D9A8;border-radius:12px;padding:10px 14px}.in #tip{display:block}.in #tip.now{outline:3px solid var(--a)}\n</style></head><body><main><h1>Keep in touch</h1>\n<p id=\"tip\" role=\"status\">To open a person: hold <b>Ctrl</b> and click the name. On a phone, press and hold it, then open it in a new tab.</p>\n<p>${n ? `${n} ${n === 1 ? 'person' : 'people'} you haven't contacted in ${days} days.` : `Nobody has been quiet for ${days} days.`}</p>\n${block('On your Tasks page now', r.inTasks)}${block('Next in line', r.next)}${block('Skipped for now (you deleted the task)', r.skipped)}\n${n ? `<p>After you talk, set the task to Done or add a note to the person in Twenty. That takes them off this list for ${days} days.</p>` : ''}<p>Emails and meetings are not counted yet, only notes and finished tasks.</p></main>\n<script>if(self!==top){document.documentElement.className='in';addEventListener('click',e=>{if(e.target.closest('a')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const t=document.getElementById('tip');t.className='now';t.scrollIntoView({block:'nearest'})}})}</script></body></html>`;\n}\n\nconst O = {\"quietDays\": 60, \"perDay\": 3, \"everyDays\": 7, \"leaveOut\": []}, TZ = 'America/New_York', isPage = $('Page opened').isExecuted;\nlet r = { picks: [], next: [], inTasks: [], skipped: [] }, problem = '';\ntry {\n  const all = (node, key) => {\n    const pages = $('Read ' + node).all().map(i => i.json), list = pages.flatMap(p => ((p.data || {})[key]) || []);\n    // A short or failed read would name the wrong people, so nobody is named then.\n    if (pages.some(p => p.error) || list.length !== Number(pages[0].totalCount)) throw new Error('Twenty did not return all ' + node);\n    return list;\n  };\n  r = keepInTouch({ people: all('people', 'people'), companies: all('companies', 'companies'), noteTargets: all('noteTargets', 'noteTargets'),\n    taskTargets: all('taskTargets', 'taskTargets'), tasks: all('tasks', 'tasks'), deletedTasks: all('deleted tasks', 'tasks') }, Date.now(), O);\n} catch (e) { problem = e.message; }\nif (isPage && problem) throw new Error(problem);\nreturn [{ json: { isPage, problem, picks: isPage ? [] : r.picks.map(p => ({ personId: p.id, task: kitTask(p, O, 'https://twenty.example.com', TZ, 'PASTE-YOUR-WORKSPACE-MEMBER-ID') })),\n  html: isPage ? keepInTouchPage(r, 'https://twenty.example.com', O.quietDays, TZ) : '' } }];\n"
+      }
+    },
+    {
+      "id": "78a08148-c6b6-5e7e-b42d-e18137b5a89f",
+      "name": "For the page?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        660,
+        2420,
         300
       ],
       "parameters": {
@@ -78,12 +460,243 @@
           },
           "conditions": [
             {
-              "id": "a521a5aa-9780-57f0-9079-d2f7182e2023",
-              "leftValue": "={{ Number($json.totalCount ?? 0) }}",
-              "rightValue": 0,
+              "id": "717a6d61-4a81-5c6e-b73d-857eceabafeb",
+              "leftValue": "={{ $json.isPage }}",
+              "rightValue": "",
               "operator": {
-                "type": "number",
-                "operation": "gt"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "3a281d5c-3948-5187-a285-35cb52e09fe9",
+      "name": "Show page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        300
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "96363613-7726-5c13-bfb3-d05f8e96a93b",
+      "name": "New picks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f9117e36-186a-55f8-a958-dc5a3ff63d4a",
+              "leftValue": "={{ $json.picks.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "34043a2f-9e22-5a7b-8c0f-c75f024b5761",
+      "name": "One per person",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return $input.first().json.picks.map(json => ({ json }));"
+      }
+    },
+    {
+      "id": "0c8e81a2-38a7-5db1-a322-0672093001b6",
+      "name": "Make tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/rest/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.task) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "24adbeb8-03b2-5bf1-874c-c58d1ca79f34",
+      "name": "Tasks made",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const id = j => j.error || !j.data ? '' : (Object.values(j.data)[0] || {}).id || '';\nconst made = $input.all().map((it, i) => ({ taskId: id(it.json), targetPersonId: $('One per person').all()[i].json.personId }));\nconst ok = made.filter(m => m.taskId);\nreturn ok.length ? ok.map(json => ({ json })) : [{ json: { taskId: '' } }];"
+      }
+    },
+    {
+      "id": "51306c2a-14f1-555d-ad4f-84063efebabe",
+      "name": "Any made?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3740,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "eef38202-2700-53c6-9e76-f5e87aeae037",
+              "leftValue": "={{ !!$json.taskId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "98f94f55-94fe-5a06-9dea-7f20dce6cd0a",
+      "name": "Link to people",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://twenty-server:3000/rest/taskTargets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ taskId: $json.taskId, targetPersonId: $json.targetPersonId }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE-CREDENTIAL-ID",
+          "name": "Twenty card-scan"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "436fd687-268e-574d-a11f-efa972357d7c",
+      "name": "Words",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Who has gone quiet, and the tasks made for them. Pure functions: read lists, change nothing.\n// Last contact = newest note on the person, or a finished task about them; with neither, the day they were added.\n// Never picked: the ids in o.leaveOut, anyone with an open task, and for o.everyDays days anyone whose keep-in-touch task was deleted (\"not now\").\n// Picks: longest quiet first, never more than o.perDay keep-in-touch tasks open at once.\nconst KIT_TITLE = 'Keep in touch: ';\nfunction keepInTouch(d, now, o) {\n  const firm = new Map(d.companies.map(c => [c.id, c.name])), last = {}, busy = new Set(), skipped = {}, leaveOut = new Set(o.leaveOut || []);\n  const seen = (id, when, how) => { const t = Date.parse(when); if (id && t && !(last[id] && last[id].t >= t)) last[id] = { t, how }; };\n  const isKit = t => String(t.title || '').startsWith(KIT_TITLE);\n  // Our tasks also carry the person in their text, so one whose link to the person was never saved is still recognised.\n  const written = t => isKit(t) ? (/\\/object\\/person\\/([0-9a-f-]+)/i.exec((t.bodyV2 && t.bodyV2.markdown) || '') || [])[1] : '';\n  const about = {};\n  d.taskTargets.forEach(x => { if (x.targetPersonId) (about[x.taskId] = about[x.taskId] || new Set()).add(x.targetPersonId); });\n  const persons = t => [...new Set([...(about[t.id] || []), written(t)])].filter(Boolean);\n  d.noteTargets.forEach(x => seen(x.targetPersonId, x.createdAt, 'note'));\n  d.tasks.forEach(t => persons(t).forEach(id => t.status === 'DONE' ? seen(id, t.updatedAt, 'finished task') : busy.add(id)));\n  d.deletedTasks.filter(isKit).forEach(t => persons(t).forEach(id => {\n    if (t.status === 'DONE') return seen(id, t.deletedAt, 'finished task');\n    const back = Date.parse(t.deletedAt) + o.everyDays * 864e5;\n    if (back > now && !(skipped[id] > back)) skipped[id] = back;\n  }));\n  const quiet = d.people.filter(p => !leaveOut.has(p.id)).map(p => {\n    const n = p.name || {}, l = last[p.id] || { t: Date.parse(p.createdAt), how: '' };\n    return { id: p.id, t: l.t, how: l.how, days: Math.floor((now - l.t) / 864e5), detail: [p.jobTitle, firm.get(p.companyId)].filter(Boolean).join(', '),\n      label: [n.firstName, n.lastName].filter(Boolean).join(' ') || (p.emails || {}).primaryEmail || '(no name)', back: skipped[p.id] || 0 };\n  }).filter(p => p.days >= o.quietDays).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));\n  const next = quiet.filter(p => !busy.has(p.id) && !p.back);\n  const open = d.tasks.filter(t => isKit(t) && t.status !== 'DONE').length;\n  return { picks: next.slice(0, Math.max(0, o.perDay - open)), next, inTasks: quiet.filter(p => busy.has(p.id)), skipped: quiet.filter(p => !busy.has(p.id) && p.back) };\n}\n\nconst contactLine = (p, tz) => { const day = new Date(p.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: tz });\n  return p.how ? `Last contact ${day} (${p.how}), ${p.days} days ago` : `No contact written down since you added them on ${day}`; };\n\n// The task for one person. No due date: a dated task would also become a Google Calendar event.\nfunction kitTask(p, o, twentyUi, tz, assigneeId) {\n  const lines = [p.detail, contactLine(p, tz) + '.', `After you talk, set this task to Done. That keeps them off the list for ${o.quietDays} days.`,\n    `Not now? Delete this task. They can come back after ${o.everyDays} days.`, `Open the person in Twenty: ${twentyUi}/object/person/${p.id}`].filter(Boolean);\n  // Twenty's editor reads BlockNote JSON; markdown alone opens as a blank body (same shape as the card scan's tasks).\n  const uid = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));\n  const blocknote = JSON.stringify(lines.map(text => ({ id: uid(), type: 'paragraph', props: { textColor: 'default', backgroundColor: 'default', textAlignment: 'left' },\n    content: [{ type: 'text', text, styles: {} }], children: [] })));\n  return { title: KIT_TITLE + p.label, status: 'TODO', assigneeId, bodyV2: { markdown: lines.join('\\n\\n'), blocknote } };\n}\n\n// The words on the phone: counts only, never names (the push may pass through a public relay).\nfunction morningText(due, made) {\n  const lines = [due && `${due} follow-up${due === 1 ? '' : 's'} due or overdue.`, made && `${made} ${made === 1 ? 'person' : 'people'} to contact today.`].filter(Boolean);\n  return { title: due ? 'Follow-ups today' : 'Keep in touch', body: lines.join('\\n') + ' Tap to open your tasks in Twenty.' };\n}\n\n// The private page. Names come from cards and emails, so everything is escaped.\n// Inside a Twenty dashboard (a sandboxed frame) a plain click would open Twenty in a tab that inherits the sandbox: blank, no sign-in.\n// Ctrl/Cmd+click and the browser's own \"open in new tab\" are fine, so there the page says so and stops plain clicks.\nfunction keepInTouchPage(r, twentyUi, days, tz) {\n  const esc = s => String(s).replace(/[&<>\"']/g, c => `&#${c.charCodeAt(0)};`);\n  const date = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: tz });\n  const row = p => `<a href=\"${esc(twentyUi)}/object/person/${encodeURIComponent(p.id)}\" target=\"_blank\" rel=\"noopener\"><b>${esc(p.label)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ''}`\n    + `<span>${contactLine(p, tz)}</span>${p.back ? `<span>Back on ${date(p.back)}</span>` : ''}</a>`;\n  const block = (h, l) => l.length ? `<h2>${h}</h2><section>${l.map(row).join('')}</section>` : '';\n  const n = r.next.length + r.inTasks.length + r.skipped.length;\n  return `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Keep in touch</title><style>\n:root{color-scheme:light dark;--g:#F6EFE7;--c:#fff;--l:#E4D6C8;--i:#2A2420;--h:#5E5249;--a:#B53D17}\n@media(prefers-color-scheme:dark){:root{--g:#1A1512;--c:#26201C;--l:#4A3F38;--i:#F4ECE3;--h:#D2C6BA;--a:#FF9A78}}\nbody{margin:0;background:var(--g);color:var(--i);font:16px/1.45 Nunito,system-ui,sans-serif}main{max-width:430px;margin:auto;padding:18px 16px 32px}\nh1{font-size:28px;line-height:1.15;margin:0 0 6px}h2{font-size:18px;margin:18px 0 8px}p{margin:0 0 14px;color:var(--h)}section{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:2px 14px;margin:0 0 14px}\na{display:block;padding:12px 0;color:var(--a);overflow-wrap:anywhere;text-decoration:none}a+a{border-top:1px solid var(--l)}a b{text-decoration:underline}span{display:block;color:var(--h);font-size:14px}\n#tip{display:none;background:#FFF4E0;color:#2A2420;border:1px solid #F0D9A8;border-radius:12px;padding:10px 14px}.in #tip{display:block}.in #tip.now{outline:3px solid var(--a)}\n</style></head><body><main><h1>Keep in touch</h1>\n<p id=\"tip\" role=\"status\">To open a person: hold <b>Ctrl</b> and click the name. On a phone, press and hold it, then open it in a new tab.</p>\n<p>${n ? `${n} ${n === 1 ? 'person' : 'people'} you haven't contacted in ${days} days.` : `Nobody has been quiet for ${days} days.`}</p>\n${block('On your Tasks page now', r.inTasks)}${block('Next in line', r.next)}${block('Skipped for now (you deleted the task)', r.skipped)}\n${n ? `<p>After you talk, set the task to Done or add a note to the person in Twenty. That takes them off this list for ${days} days.</p>` : ''}<p>Emails and meetings are not counted yet, only notes and finished tasks.</p></main>\n<script>if(self!==top){document.documentElement.className='in';addEventListener('click',e=>{if(e.target.closest('a')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();const t=document.getElementById('tip');t.className='now';t.scrollIntoView({block:'nearest'})}})}</script></body></html>`;\n}\nconst due = Number($('Open tasks due').first().json.totalCount ?? 0), who = $('Who has gone quiet').first().json;\nconst made = $('Tasks made').isExecuted ? $('Tasks made').all().filter(i => i.json.taskId).length : 0;\nconst linked = $('Link to people').isExecuted ? $('Link to people').all().filter(i => !i.json.error).length : 0;\nconst problem = who.problem || (made < who.picks.length ? `${who.picks.length - made} task(s) not made` : linked < made ? `${made - linked} task(s) not linked to the person` : '');\nreturn [{ json: { problem, send: due + made > 0, ...morningText(due, made) } }];"
+      }
+    },
+    {
+      "id": "ea471bbf-c97d-5846-a034-4c3be3943631",
+      "name": "Anything to say?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4400,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d126a0fd-d5a9-530e-aba2-a60a684778a0",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -99,7 +712,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
+        4620,
         300
       ],
       "parameters": {
@@ -110,7 +723,7 @@
           "parameters": [
             {
               "name": "Title",
-              "value": "Follow-ups today"
+              "value": "={{ $json.title }}"
             },
             {
               "name": "Tags",
@@ -119,16 +732,33 @@
             {
               "name": "Click",
               "value": "https://twenty.example.com/objects/tasks"
+            },
+            {
+              "name": "Actions",
+              "value": "view, My tasks, https://twenty.example.com/objects/tasks; view, Keep in touch, https://n8n.example.com/webhook/keep-in-touch"
             }
           ]
         },
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "text/plain",
-        "body": "={{ (n => `You have ${n} follow-up${n === 1 ? '' : 's'} due or overdue. Tap to open your tasks in Twenty.`)(Number($('Open tasks due').first().json.totalCount)) }}",
+        "body": "={{ $json.body }}",
         "options": {
           "timeout": 30000
         }
+      }
+    },
+    {
+      "id": "51ef96c5-67b8-5c79-a6e5-de95258cf840",
+      "name": "Report problems",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4840,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const { problem } = $('Words').first().json;\nif (problem) throw new Error('Keep in touch: ' + problem);\nreturn [];"
       }
     }
   ],
@@ -148,18 +778,233 @@
       "main": [
         [
           {
-            "node": "Anything due?",
+            "node": "Read people",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Anything due?": {
+    "Page opened": {
+      "main": [
+        [
+          {
+            "node": "Read people",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read people": {
+      "main": [
+        [
+          {
+            "node": "Read companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read companies": {
+      "main": [
+        [
+          {
+            "node": "Read noteTargets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read noteTargets": {
+      "main": [
+        [
+          {
+            "node": "Read taskTargets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read taskTargets": {
+      "main": [
+        [
+          {
+            "node": "Read tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read tasks": {
+      "main": [
+        [
+          {
+            "node": "Read deleted tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read deleted tasks": {
+      "main": [
+        [
+          {
+            "node": "Who has gone quiet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who has gone quiet": {
+      "main": [
+        [
+          {
+            "node": "For the page?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For the page?": {
+      "main": [
+        [
+          {
+            "node": "Show page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "New picks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New picks?": {
+      "main": [
+        [
+          {
+            "node": "One per person",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Words",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One per person": {
+      "main": [
+        [
+          {
+            "node": "Make tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make tasks": {
+      "main": [
+        [
+          {
+            "node": "Tasks made",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tasks made": {
+      "main": [
+        [
+          {
+            "node": "Any made?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any made?": {
+      "main": [
+        [
+          {
+            "node": "Link to people",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Words",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link to people": {
+      "main": [
+        [
+          {
+            "node": "Words",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Words": {
+      "main": [
+        [
+          {
+            "node": "Anything to say?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to say?": {
       "main": [
         [
           {
             "node": "Push the count",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report problems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push the count": {
+      "main": [
+        [
+          {
+            "node": "Report problems",
             "type": "main",
             "index": 0
           }
