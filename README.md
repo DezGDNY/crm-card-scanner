@@ -157,6 +157,7 @@ that URL as your home-screen shortcut.
    | `attachmentFileFieldId` | From step 3 |
    | `saveSuccessfulRuns` | `false` keeps card photos and contact details out of n8n's run history |
    | `personFields` | Step 4 |
+   | `companyPrimaryContact` | `null` for a standard Twenty. If you added a Relation field from Company to one Person, its API name |
 
    `config.json` is git-ignored. Python 3.9+ with no extra packages.
 6. **Import.** In n8n: *Import from file* → `card-scan.workflow.json`. Open the *Claude reads card*

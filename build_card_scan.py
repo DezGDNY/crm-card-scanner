@@ -34,6 +34,7 @@ ATTACHMENT_FILE_FIELD_ID = CFG["attachmentFileFieldId"]  # attachment.file (FILE
 MODEL = CFG.get("model", "claude-opus-5-5")
 # Optional custom Person fields in your Twenty; null = not used (website/address then go in the note).
 PF = {k: CFG.get("personFields", {}).get(k) for k in ("tags", "website", "address", "source", "addedBy", "cardsGiven", "metThrough")}
+PRIMARY = CFG.get("companyPrimaryContact")  # optional Relation field on Company -> Person; standard Twenty has none
 TAG_FIELD = PF["tags"]["field"] if PF["tags"] else None
 # Optional follow-up: a Twenty task (due date, assigned to you) + an all-day Google Calendar event.
 # null/absent = the Check page has no follow-up fields.
@@ -755,9 +756,10 @@ const node = $('Update person').isExecuted ? 'Update person' : 'Create person';
 const rec = Object.values($(node).first().json.data)[0];
 return [{ json: { ...plan, personId: rec.id } }];
 """)
-if_true("Set primary contact?", "={{ $json.companyCreated }}")
-twenty("Set primary contact", "PATCH", f"={TWENTY}/rest/companies/{{{{ $json.companyId }}}}",
-       body_expr="={{ JSON.stringify({ primaryContactId: $json.personId }) }}")
+if PRIMARY:
+    if_true("Set primary contact?", "={{ $json.companyCreated }}")
+    twenty("Set primary contact", "PATCH", f"={TWENTY}/rest/companies/{{{{ $json.companyId }}}}",
+           body_expr="={{ JSON.stringify({ PRIMARYId: $json.personId }) }}".replace("PRIMARY", PRIMARY))
 twenty("Create note", "POST", f"{TWENTY}/rest/notes", body_expr=(
     "={{ JSON.stringify({ title: $('Person saved').first().json.noteTitle, "
     "bodyV2: { markdown: $('Person saved').first().json.noteMarkdown, "
@@ -931,7 +933,7 @@ else {
   else did.push(['person', `Updated ${esc(p.who)}`, filled.length ? `Filled in: ${filled.join(', ')}` : (PF.tags ? `Nothing new to fill in; ${PF.tags.label} kept up to date` : 'Nothing new to fill in')]);
 }
 const cname = s(r.company);
-if (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, 'New company, with this person as main contact']);
+if (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, PRIMARY_ON ? 'New company, with this person as main contact' : 'New company in Twenty']);
 else if (plan.companyId) did.push(['company', `Linked to ${esc(plan.companyName || cname)}`, 'Company already in Twenty']);
 did.push(['note', 'Note added', esc(plan.noteTitle)]);
 if (plan.introducer) did.push(plan.introducer.saved ? ['intro', `Introduced by ${esc(plan.introducer.name)}`, 'Saved on the person']
@@ -966,7 +968,7 @@ const html = `<main class="cs"><div class="cs-steps"></div>
 <a class="cs-btn cs-quiet" href="FORM_URL${prep.themeQ}">Scan another card</a></main>`;
 // n8n ignores the CSS option on showText completion pages, so the style rides in the HTML.
 return [{ json: { html: `<style>${prep.css.saved}</style>` + html } }];
-""".replace("ICONJSON", json.dumps(ICON)).replace("PFJSON", json.dumps(PF)).replace("TWENTY_UI", TWENTY_UI).replace("FORM_URL", FORM_URL))
+""".replace("PRIMARY_ON", "true" if PRIMARY else "false").replace("ICONJSON", json.dumps(ICON)).replace("PFJSON", json.dumps(PF)).replace("TWENTY_UI", TWENTY_UI).replace("FORM_URL", FORM_URL))
 node("Saved", "n8n-nodes-base.form", 2.5, {
     "operation": "completion", "respondWith": "showText",
     "limitWaitTime": True, "limitType": "afterTimeInterval", "resumeAmount": 10, "resumeUnit": "minutes",
@@ -1009,10 +1011,13 @@ link("Existing person?", "Update person", 0)
 link("Existing person?", "Create person", 1)
 link("Update person", "Person saved")
 link("Create person", "Person saved")
-link("Person saved", "Set primary contact?")
-link("Set primary contact?", "Set primary contact", 0)
-link("Set primary contact?", "Create note", 1)
-link("Set primary contact", "Create note")
+if PRIMARY:
+    link("Person saved", "Set primary contact?")
+    link("Set primary contact?", "Set primary contact", 0)
+    link("Set primary contact?", "Create note", 1)
+    link("Set primary contact", "Create note")
+else:
+    link("Person saved", "Create note")
 link("Create note", "Link note to person")
 AFTER_NOTE = "Phone contact?" if GC else "Keep card photo?"
 if FU:

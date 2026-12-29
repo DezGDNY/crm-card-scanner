@@ -781,75 +781,12 @@
       }
     },
     {
-      "id": "c31f79fa-3e9a-5aac-a0e9-b4fc6265197d",
-      "name": "Set primary contact?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        6160,
-        300
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "9a837c01-9e78-55f9-bca9-c67ab36e7004",
-              "leftValue": "={{ $json.companyCreated }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      }
-    },
-    {
-      "id": "bf5df69c-460c-568c-954a-d23450893088",
-      "name": "Set primary contact",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        6380,
-        300
-      ],
-      "parameters": {
-        "method": "PATCH",
-        "url": "=http://twenty-server:3000/rest/companies/{{ $json.companyId }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "options": {
-          "timeout": 30000
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ primaryContactId: $json.personId }) }}"
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "PASTE-CREDENTIAL-ID",
-          "name": "Twenty card-scan"
-        }
-      }
-    },
-    {
       "id": "adc9c0eb-53ce-59ee-bc4e-535e3c6319da",
       "name": "Create note",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        6600,
+        6160,
         300
       ],
       "parameters": {
@@ -877,7 +814,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        6820,
+        6380,
         300
       ],
       "parameters": {
@@ -905,7 +842,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        7040,
+        6600,
         300
       ],
       "parameters": {
@@ -940,7 +877,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        7260,
+        6820,
         300
       ],
       "parameters": {
@@ -968,7 +905,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7480,
+        7040,
         300
       ],
       "parameters": {
@@ -981,7 +918,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        7700,
+        7260,
         300
       ],
       "parameters": {
@@ -1009,7 +946,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7920,
+        7480,
         300
       ],
       "parameters": {
@@ -1022,7 +959,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        8140,
+        7700,
         300
       ],
       "parameters": {
@@ -1057,7 +994,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        8360,
+        7920,
         300
       ],
       "parameters": {
@@ -1100,7 +1037,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        8580,
+        8140,
         300
       ],
       "parameters": {
@@ -1135,7 +1072,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        8800,
+        8360,
         300
       ],
       "parameters": {
@@ -1163,7 +1100,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        9020,
+        8580,
         300
       ],
       "parameters": {
@@ -1198,7 +1135,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        9240,
+        8800,
         300
       ],
       "parameters": {
@@ -1260,7 +1197,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        9460,
+        9020,
         300
       ],
       "parameters": {
@@ -1273,7 +1210,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        9680,
+        9240,
         300
       ],
       "parameters": {
@@ -1308,7 +1245,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        9900,
+        9460,
         300
       ],
       "parameters": {
@@ -1351,7 +1288,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        10120,
+        9680,
         300
       ],
       "parameters": {
@@ -1386,7 +1323,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        10340,
+        9900,
         300
       ],
       "parameters": {
@@ -1399,7 +1336,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        10560,
+        10120,
         300
       ],
       "parameters": {
@@ -1427,7 +1364,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        10780,
+        10340,
         300
       ],
       "parameters": {
@@ -1440,7 +1377,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        11000,
+        10560,
         300
       ],
       "parameters": {
@@ -1469,7 +1406,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        11220,
+        10780,
         300
       ],
       "parameters": {
@@ -1497,7 +1434,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        11440,
+        11000,
         300
       ],
       "parameters": {
@@ -1525,11 +1462,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        11660,
+        11220,
         300
       ],
       "parameters": {
-        "jsCode": "// Builds the custom Saved page: who was saved and exactly what happened.\nconst p = $('Person saved').first().json;\nconst plan = $('Plan the save').first().json;\nconst r = $('Review page').first().json;\nconst prep = $('Prepare review').first().json;\nconst form = $('Card scan form').first().json;\nconst ICON = {\"person\": \"<circle cx=\\\"12\\\" cy=\\\"8\\\" r=\\\"4\\\"/><path d=\\\"M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8\\\"/>\", \"company\": \"<path d=\\\"M4 21V5l8-2v18M12 9h8v12M7 9h2M7 13h2M15 13h2M15 17h2\\\"/>\", \"note\": \"<path d=\\\"M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5\\\"/>\", \"photo\": \"<rect x=\\\"3\\\" y=\\\"6\\\" width=\\\"18\\\" height=\\\"13\\\" rx=\\\"2\\\"/><circle cx=\\\"12\\\" cy=\\\"12.5\\\" r=\\\"3.2\\\"/>\", \"nophoto\": \"<rect x=\\\"3\\\" y=\\\"6\\\" width=\\\"18\\\" height=\\\"13\\\" rx=\\\"2\\\"/><path d=\\\"M3 6l18 13\\\"/>\", \"task\": \"<rect x=\\\"4\\\" y=\\\"4\\\" width=\\\"16\\\" height=\\\"16\\\" rx=\\\"3\\\"/><path d=\\\"M8.5 12l2.5 2.5 4.5-5\\\"/>\", \"calendar\": \"<rect x=\\\"3\\\" y=\\\"5\\\" width=\\\"18\\\" height=\\\"16\\\" rx=\\\"2\\\"/><path d=\\\"M3 10h18M8 3v4M16 3v4\\\"/>\", \"intro\": \"<circle cx=\\\"8\\\" cy=\\\"8\\\" r=\\\"3.5\\\"/><path d=\\\"M2 20c0-3.6 2.7-6.5 6-6.5s6 2.9 6 6.5M15 9h7M19 6l3 3-3 3\\\"/>\", \"card\": \"<rect x=\\\"2.5\\\" y=\\\"6\\\" width=\\\"19\\\" height=\\\"12\\\" rx=\\\"2\\\"/><path d=\\\"M6 10h6M6 14h9\\\"/>\", \"contact\": \"<rect x=\\\"4\\\" y=\\\"3\\\" width=\\\"16\\\" height=\\\"18\\\" rx=\\\"2\\\"/><circle cx=\\\"12\\\" cy=\\\"10\\\" r=\\\"3\\\"/><path d=\\\"M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3\\\"/>\", \"nocontact\": \"<rect x=\\\"4\\\" y=\\\"3\\\" width=\\\"16\\\" height=\\\"18\\\" rx=\\\"2\\\"/><circle cx=\\\"12\\\" cy=\\\"10\\\" r=\\\"3\\\"/><path d=\\\"M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3M4 3l16 18\\\"/>\", \"nocal\": \"<rect x=\\\"3\\\" y=\\\"5\\\" width=\\\"18\\\" height=\\\"16\\\" rx=\\\"2\\\"/><path d=\\\"M3 10h18M8 3v4M16 3v4M3 5l18 16\\\"/>\"};\nconst esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst icon = (k, muted) => `<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"${muted ? 'var(--cs-hint)' : 'currentColor'}\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">${ICON[k]}</svg>`;\nconst s = v => (typeof v === 'string' ? v.trim() : '');\nconst did = [];\nconst PF = {\"tags\": {\"field\": \"tags\", \"label\": \"Tags\", \"options\": [{\"label\": \"Work\", \"value\": \"WORK\"}, {\"label\": \"Event\", \"value\": \"EVENT\"}, {\"label\": \"Partner\", \"value\": \"PARTNER\"}, {\"label\": \"Other\", \"value\": \"OTHER\"}]}, \"website\": null, \"address\": null, \"source\": null, \"addedBy\": null, \"cardsGiven\": null, \"metThrough\": null};\nconst LABEL = { name: 'name', jobTitle: 'job title', emails: 'email', phones: 'phone', linkedinLink: 'LinkedIn',\n                ...(PF.website ? { [PF.website]: 'website' } : {}), ...(PF.address ? { [PF.address]: 'address' } : {}) };\nif (plan.mode === 'create') did.push(['person', `Created ${esc(p.who)}`, 'New person in Twenty']);\nelse {\n  const filled = Object.keys(plan.personBody).map(k => LABEL[k]).filter(Boolean);\n  if (plan.foundByEmail) did.push(['person', `Already in Twenty: updated ${esc(p.who)}`, 'Same email found; empty boxes filled only']);\n  else did.push(['person', `Updated ${esc(p.who)}`, filled.length ? `Filled in: ${filled.join(', ')}` : (PF.tags ? `Nothing new to fill in; ${PF.tags.label} kept up to date` : 'Nothing new to fill in')]);\n}\nconst cname = s(r.company);\nif (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, 'New company, with this person as main contact']);\nelse if (plan.companyId) did.push(['company', `Linked to ${esc(plan.companyName || cname)}`, 'Company already in Twenty']);\ndid.push(['note', 'Note added', esc(plan.noteTitle)]);\nif (plan.introducer) did.push(plan.introducer.saved ? ['intro', `Introduced by ${esc(plan.introducer.name)}`, 'Saved on the person']\n  : ['intro', `Introduced by ${esc(plan.introducer.name)}: in the note only`, 'Someone else is already saved as their introducer', true]);\nif ((plan.cardLabels || []).length) did.push(['card', `Gave them your ${esc(plan.cardLabels.join(' and '))} card${plan.cardLabels.length > 1 ? 's' : ''}`, 'Saved on the person']);\nconst photos = $('Attach to person').isExecuted ? $('Attach to person').all().length : 0;\nconst taken = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.length : 0;\nif (photos) did.push(['photo', `${photos === 2 ? 'Front and back photos' : 'Card photo'} attached`, 'On the Files tab']);\nelse if (taken) did.push(['nophoto', 'Card photos not kept', 'You chose No', true]);\nconst follow = plan.follow;\nif (follow && $('Create task').isExecuted) {\n  did.push(['task', 'Follow-up task added', follow.date ? `Due ${esc(follow.when)}, in your Twenty tasks` : 'No due date, in your Twenty tasks']);\n  if ($('Save event id').isExecuted) did.push(['calendar', 'On your calendar', `All day ${esc(follow.when)}, marked free`]);\n  else if (follow.date) did.push(['nocal', 'Calendar event not made yet', 'The task is saved; the event is retried every 5 minutes', true]);\n}\nif (plan.contact && $('Contact plan').isExecuted) {\n  const cp = $('Contact plan').first().json;\n  if (cp.found) did.push(['contact', 'Already in your phone contacts', 'Same email or phone found; nothing added']);\n  else if ($('Add to Google Contacts').isExecuted && $('Add to Google Contacts').first().json.resourceName)\n    did.push(['contact', 'Added to your phone contacts', 'Google Contacts; your phone syncs it']);\n  else did.push(['nocontact', 'Not added to phone contacts', 'Google sign-in in n8n may need renewing', true]);\n}\nconst initials = (s(r.firstName)[0] || '') + (s(r.lastName)[0] || '') || (cname[0] || '?');\nconst meta = [s(r.jobTitle), cname].filter(Boolean).map(esc).join(' &middot; ');\nconst pills = (PF.tags ? [].concat(form[PF.tags.field] || []) : []).map(v => `<span class=\"cs-pill\">${esc(v)}</span>`).join('');\nconst html = `<main class=\"cs\"><div class=\"cs-steps\"></div>\n<div class=\"cs-head\"><div class=\"cs-tick\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></div>\n<h1>Saved to Twenty</h1><p class=\"cs-sub\">Here's exactly what changed.</p></div>\n<div class=\"cs-card\"><div class=\"cs-person\"><div class=\"cs-avatar\">${esc(initials.toUpperCase())}</div><div><div class=\"cs-name\">${esc(p.who)}</div>${meta ? `<div class=\"cs-meta\">${meta}</div>` : ''}${pills}</div></div></div>\n<div class=\"cs-card\"><p class=\"cs-q\">What happened</p><ul class=\"cs-did\">${did.map(([k, a, b, m]) => `<li>${icon(k, m)}<div>${a}<small>${b}</small></div></li>`).join('')}</ul></div>\n<a class=\"cs-btn\" href=\"https://twenty.example.com/object/person/${p.personId}\">Open in Twenty</a>\n<a class=\"cs-btn cs-quiet\" href=\"https://n8n.example.com/form/card-scan${prep.themeQ}\">Scan another card</a></main>`;\n// n8n ignores the CSS option on showText completion pages, so the style rides in the HTML.\nreturn [{ json: { html: `<style>${prep.css.saved}</style>` + html } }];"
+        "jsCode": "// Builds the custom Saved page: who was saved and exactly what happened.\nconst p = $('Person saved').first().json;\nconst plan = $('Plan the save').first().json;\nconst r = $('Review page').first().json;\nconst prep = $('Prepare review').first().json;\nconst form = $('Card scan form').first().json;\nconst ICON = {\"person\": \"<circle cx=\\\"12\\\" cy=\\\"8\\\" r=\\\"4\\\"/><path d=\\\"M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8\\\"/>\", \"company\": \"<path d=\\\"M4 21V5l8-2v18M12 9h8v12M7 9h2M7 13h2M15 13h2M15 17h2\\\"/>\", \"note\": \"<path d=\\\"M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5\\\"/>\", \"photo\": \"<rect x=\\\"3\\\" y=\\\"6\\\" width=\\\"18\\\" height=\\\"13\\\" rx=\\\"2\\\"/><circle cx=\\\"12\\\" cy=\\\"12.5\\\" r=\\\"3.2\\\"/>\", \"nophoto\": \"<rect x=\\\"3\\\" y=\\\"6\\\" width=\\\"18\\\" height=\\\"13\\\" rx=\\\"2\\\"/><path d=\\\"M3 6l18 13\\\"/>\", \"task\": \"<rect x=\\\"4\\\" y=\\\"4\\\" width=\\\"16\\\" height=\\\"16\\\" rx=\\\"3\\\"/><path d=\\\"M8.5 12l2.5 2.5 4.5-5\\\"/>\", \"calendar\": \"<rect x=\\\"3\\\" y=\\\"5\\\" width=\\\"18\\\" height=\\\"16\\\" rx=\\\"2\\\"/><path d=\\\"M3 10h18M8 3v4M16 3v4\\\"/>\", \"intro\": \"<circle cx=\\\"8\\\" cy=\\\"8\\\" r=\\\"3.5\\\"/><path d=\\\"M2 20c0-3.6 2.7-6.5 6-6.5s6 2.9 6 6.5M15 9h7M19 6l3 3-3 3\\\"/>\", \"card\": \"<rect x=\\\"2.5\\\" y=\\\"6\\\" width=\\\"19\\\" height=\\\"12\\\" rx=\\\"2\\\"/><path d=\\\"M6 10h6M6 14h9\\\"/>\", \"contact\": \"<rect x=\\\"4\\\" y=\\\"3\\\" width=\\\"16\\\" height=\\\"18\\\" rx=\\\"2\\\"/><circle cx=\\\"12\\\" cy=\\\"10\\\" r=\\\"3\\\"/><path d=\\\"M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3\\\"/>\", \"nocontact\": \"<rect x=\\\"4\\\" y=\\\"3\\\" width=\\\"16\\\" height=\\\"18\\\" rx=\\\"2\\\"/><circle cx=\\\"12\\\" cy=\\\"10\\\" r=\\\"3\\\"/><path d=\\\"M7.5 17c.8-2 2.5-3 4.5-3s3.7 1 4.5 3M4 3l16 18\\\"/>\", \"nocal\": \"<rect x=\\\"3\\\" y=\\\"5\\\" width=\\\"18\\\" height=\\\"16\\\" rx=\\\"2\\\"/><path d=\\\"M3 10h18M8 3v4M16 3v4M3 5l18 16\\\"/>\"};\nconst esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst icon = (k, muted) => `<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"${muted ? 'var(--cs-hint)' : 'currentColor'}\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">${ICON[k]}</svg>`;\nconst s = v => (typeof v === 'string' ? v.trim() : '');\nconst did = [];\nconst PF = {\"tags\": {\"field\": \"tags\", \"label\": \"Tags\", \"options\": [{\"label\": \"Work\", \"value\": \"WORK\"}, {\"label\": \"Event\", \"value\": \"EVENT\"}, {\"label\": \"Partner\", \"value\": \"PARTNER\"}, {\"label\": \"Other\", \"value\": \"OTHER\"}]}, \"website\": null, \"address\": null, \"source\": null, \"addedBy\": null, \"cardsGiven\": null, \"metThrough\": null};\nconst LABEL = { name: 'name', jobTitle: 'job title', emails: 'email', phones: 'phone', linkedinLink: 'LinkedIn',\n                ...(PF.website ? { [PF.website]: 'website' } : {}), ...(PF.address ? { [PF.address]: 'address' } : {}) };\nif (plan.mode === 'create') did.push(['person', `Created ${esc(p.who)}`, 'New person in Twenty']);\nelse {\n  const filled = Object.keys(plan.personBody).map(k => LABEL[k]).filter(Boolean);\n  if (plan.foundByEmail) did.push(['person', `Already in Twenty: updated ${esc(p.who)}`, 'Same email found; empty boxes filled only']);\n  else did.push(['person', `Updated ${esc(p.who)}`, filled.length ? `Filled in: ${filled.join(', ')}` : (PF.tags ? `Nothing new to fill in; ${PF.tags.label} kept up to date` : 'Nothing new to fill in')]);\n}\nconst cname = s(r.company);\nif (p.companyCreated) did.push(['company', `Created ${esc(cname)}`, false ? 'New company, with this person as main contact' : 'New company in Twenty']);\nelse if (plan.companyId) did.push(['company', `Linked to ${esc(plan.companyName || cname)}`, 'Company already in Twenty']);\ndid.push(['note', 'Note added', esc(plan.noteTitle)]);\nif (plan.introducer) did.push(plan.introducer.saved ? ['intro', `Introduced by ${esc(plan.introducer.name)}`, 'Saved on the person']\n  : ['intro', `Introduced by ${esc(plan.introducer.name)}: in the note only`, 'Someone else is already saved as their introducer', true]);\nif ((plan.cardLabels || []).length) did.push(['card', `Gave them your ${esc(plan.cardLabels.join(' and '))} card${plan.cardLabels.length > 1 ? 's' : ''}`, 'Saved on the person']);\nconst photos = $('Attach to person').isExecuted ? $('Attach to person').all().length : 0;\nconst taken = $('Build Claude request').isExecuted ? $('Build Claude request').first().json.photos.length : 0;\nif (photos) did.push(['photo', `${photos === 2 ? 'Front and back photos' : 'Card photo'} attached`, 'On the Files tab']);\nelse if (taken) did.push(['nophoto', 'Card photos not kept', 'You chose No', true]);\nconst follow = plan.follow;\nif (follow && $('Create task').isExecuted) {\n  did.push(['task', 'Follow-up task added', follow.date ? `Due ${esc(follow.when)}, in your Twenty tasks` : 'No due date, in your Twenty tasks']);\n  if ($('Save event id').isExecuted) did.push(['calendar', 'On your calendar', `All day ${esc(follow.when)}, marked free`]);\n  else if (follow.date) did.push(['nocal', 'Calendar event not made yet', 'The task is saved; the event is retried every 5 minutes', true]);\n}\nif (plan.contact && $('Contact plan').isExecuted) {\n  const cp = $('Contact plan').first().json;\n  if (cp.found) did.push(['contact', 'Already in your phone contacts', 'Same email or phone found; nothing added']);\n  else if ($('Add to Google Contacts').isExecuted && $('Add to Google Contacts').first().json.resourceName)\n    did.push(['contact', 'Added to your phone contacts', 'Google Contacts; your phone syncs it']);\n  else did.push(['nocontact', 'Not added to phone contacts', 'Google sign-in in n8n may need renewing', true]);\n}\nconst initials = (s(r.firstName)[0] || '') + (s(r.lastName)[0] || '') || (cname[0] || '?');\nconst meta = [s(r.jobTitle), cname].filter(Boolean).map(esc).join(' &middot; ');\nconst pills = (PF.tags ? [].concat(form[PF.tags.field] || []) : []).map(v => `<span class=\"cs-pill\">${esc(v)}</span>`).join('');\nconst html = `<main class=\"cs\"><div class=\"cs-steps\"></div>\n<div class=\"cs-head\"><div class=\"cs-tick\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg></div>\n<h1>Saved to Twenty</h1><p class=\"cs-sub\">Here's exactly what changed.</p></div>\n<div class=\"cs-card\"><div class=\"cs-person\"><div class=\"cs-avatar\">${esc(initials.toUpperCase())}</div><div><div class=\"cs-name\">${esc(p.who)}</div>${meta ? `<div class=\"cs-meta\">${meta}</div>` : ''}${pills}</div></div></div>\n<div class=\"cs-card\"><p class=\"cs-q\">What happened</p><ul class=\"cs-did\">${did.map(([k, a, b, m]) => `<li>${icon(k, m)}<div>${a}<small>${b}</small></div></li>`).join('')}</ul></div>\n<a class=\"cs-btn\" href=\"https://twenty.example.com/object/person/${p.personId}\">Open in Twenty</a>\n<a class=\"cs-btn cs-quiet\" href=\"https://n8n.example.com/form/card-scan${prep.themeQ}\">Scan another card</a></main>`;\n// n8n ignores the CSS option on showText completion pages, so the style rides in the HTML.\nreturn [{ json: { html: `<style>${prep.css.saved}</style>` + html } }];"
       }
     },
     {
@@ -1538,7 +1475,7 @@
       "type": "n8n-nodes-base.form",
       "typeVersion": 2.5,
       "position": [
-        11880,
+        11440,
         300
       ],
       "parameters": {
@@ -1872,35 +1809,6 @@
       ]
     },
     "Person saved": {
-      "main": [
-        [
-          {
-            "node": "Set primary contact?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set primary contact?": {
-      "main": [
-        [
-          {
-            "node": "Set primary contact",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Create note",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Set primary contact": {
       "main": [
         [
           {
